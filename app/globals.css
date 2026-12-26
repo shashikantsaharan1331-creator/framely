@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #050a07;
+  --foreground: #f4f7f5;
 }
 
 @theme inline {
@@ -12,15 +12,307 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html,
+body {
+  background: #050a07;
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Prevent mobile auto-zoom on inputs & pinch/double-tap zoom on phones only */
+@media (max-width: 768px) {
+  html,
+  body {
+    touch-action: manipulation;
+    overflow-x: hidden;
+  }
+
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Liquid Glass Surfaces (Apple-inspired refraction & specular rim) */
+.liquid-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.09) 0%,
+    rgba(255, 255, 255, 0.03) 55%,
+    rgba(16, 185, 129, 0.04) 100%
+  );
+  backdrop-filter: blur(24px) saturate(175%);
+  -webkit-backdrop-filter: blur(24px) saturate(175%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.04),
+    0 20px 45px -15px rgba(0, 0, 0, 0.7);
+}
+
+.liquid-glass-subtle {
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.065) 0%,
+    rgba(255, 255, 255, 0.02) 100%
+  );
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.12),
+    0 10px 25px -12px rgba(0, 0, 0, 0.55);
+}
+
+.liquid-pill {
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.16);
+}
+
+/* Snooker Baize Felt + Blurred Pool Table Background */
+.snooker-baize-bg {
+  position: relative;
+  isolation: isolate;
+  background-color: #030705;
+}
+
+.snooker-baize-bg::before {
+  content: "";
+  position: fixed;
+  inset: -24px;
+  z-index: -2;
+  background-image: url("/images/pool-bg.jpg");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  filter: blur(11px) brightness(0.38) saturate(1.18);
+  transform: scale(1.06);
+  pointer-events: none;
+}
+
+.snooker-baize-bg::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse 90% 55% at 50% -10%, rgba(16, 185, 129, 0.2), transparent 72%),
+    radial-gradient(circle at 88% 18%, rgba(212, 175, 55, 0.12), transparent 45%),
+    linear-gradient(180deg, rgba(3, 7, 5, 0.35) 0%, rgba(3, 7, 5, 0.72) 100%);
+  pointer-events: none;
+}
+
+/* Luxury Club Typography & Brass Accents */
+.font-luxury {
+  font-family: "Didot", "Bodoni 72", "Cormorant Garamond", Georgia, serif;
+}
+
+.luxury-vault {
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.085) 0%,
+    rgba(16, 32, 24, 0.55) 52%,
+    rgba(212, 175, 55, 0.06) 100%
+  );
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  border: 1px solid rgba(243, 213, 155, 0.2);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 244, 214, 0.24),
+    inset 0 -1px 0 0 rgba(212, 175, 55, 0.08),
+    0 28px 60px -18px rgba(0, 0, 0, 0.85),
+    0 0 40px -18px rgba(16, 185, 129, 0.25);
+}
+
+.brass-pill {
+  background: linear-gradient(
+    135deg,
+    rgba(243, 213, 155, 0.16) 0%,
+    rgba(212, 175, 55, 0.06) 100%
+  );
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid rgba(243, 213, 155, 0.28);
+  box-shadow: inset 0 1px 0 0 rgba(255, 248, 225, 0.22);
+}
+
+/* Keyframe Animations */
+@keyframes floatOrbSlow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(18px, -22px, 0) scale(1.06);
+  }
+}
+
+@keyframes floatOrbReverse {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-20px, 16px, 0) scale(0.95);
+  }
+}
+
+@keyframes fadeUpIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes shimmerSweep {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-18deg);
+  }
+}
+
+@keyframes baizePulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.03);
+  }
+}
+
+.animate-orb-slow {
+  animation: floatOrbSlow 12s ease-in-out infinite;
+}
+
+.animate-orb-reverse {
+  animation: floatOrbReverse 15s ease-in-out infinite;
+}
+
+.animate-fade-up {
+  animation: fadeUpIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-baize-pulse {
+  animation: baizePulse 2.8s ease-in-out infinite;
+}
+
+@keyframes backdropFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes cardStaggerIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-backdrop-in {
+  animation: backdropFadeIn 0.24s ease-out both;
+}
+
+.animate-sheet-up {
+  animation: sheetSlideUp 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-card-stagger {
+  animation: cardStaggerIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.glass-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.glass-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.28),
+    transparent
+  );
+  transform: translateX(-140%) skewX(-18deg);
+  animation: shimmerSweep 3.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-orb-slow,
+  .animate-orb-reverse,
+  .animate-fade-up,
+  .animate-baize-pulse,
+  .animate-backdrop-in,
+  .animate-sheet-up,
+  .animate-card-stagger,
+  .glass-shimmer::after {
+    animation: none !important;
+  }
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #09090b !important;
+  }
+
+  .snooker-baize-bg {
+    background: #ffffff !important;
+  }
+
+  .snooker-baize-bg::before,
+  .snooker-baize-bg::after {
+    display: none !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-card {
+    background: #ffffff !important;
+    color: #09090b !important;
+    border: 1.5px solid #d4d4d8 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
 }

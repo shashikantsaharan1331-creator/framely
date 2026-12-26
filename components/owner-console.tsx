@@ -1,0 +1,2219 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { QRCodeSVG } from "qrcode.react";
+import {
+  ShieldCheck,
+  Lock,
+  Unlock,
+  Banknote,
+  QrCode,
+  AlertTriangle,
+  IndianRupee,
+  RefreshCw,
+  Loader2,
+  ArrowLeft,
+  Calendar,
+  History,
+  ReceiptText,
+  Plus,
+  Pencil,
+  Trash2,
+  X,
+  Clock,
+  Upload,
+  Users,
+  Download,
+  Phone,
+  Sliders,
+  Crown,
+  Send,
+  Check,
+  Trophy,
+  ClipboardCheck,
+} from "lucide-react";
+import { fetchJson } from "@/lib/fetch-json";
+import { calculateHourlyBill, type PricingRules } from "@/lib/billing";
+import { buildLockedUpiLink, isValidUpiId, parseUpiUri } from "@/lib/upi";
+import { toWhatsAppDigits } from "@/lib/player-info";
+import type { ClubSubscription } from "@/lib/club-config";
+import type {
+  CurrentShiftSummary,
+  ShiftHandoverRecord,
+} from "@/lib/shift";
+
+type RangeMode = "today" | "7d" | "all";
+
+type SummaryStats = {
+  cashTotal: number;
+  cashCount: number;
+  upiTotal: number;
+  upiCount: number;
+  totalRevenue: number;
+  paidCount: number;
+  cancelledCount: number;
+  openCount: number;
+  auditCount: number;
+};
+
+type ActiveTableSession = {
+  id: string;
+  started_at: string;
+  stopped_at: string | null;
+  status: string;
+  amount_due: number | null;
+  player_name: string | null;
+  player_phone: string | null;
+  player_count?: number;
+  is_paused?: boolean;
+  total_paused_sec?: number;
+  pause_reason?: string | null;
+};
+
+type TableBreakdown = {
+  tableId: string;
+  label: string;
+  rate_per_min: number;
+  status: string;
+  pricing?: PricingRules;
+  cashTotal: number;
+  upiTotal: number;
+  totalRevenue: number;
+  paidCount: number;
+  cancelledCount: number;
+  activeSession: ActiveTableSession | null;
+};
+
+type SessionRow = {
+  id: string;
+  table_id: string;
+  table_label: string;
+  started_at: string;
+  stopped_at: string | null;
+  amount_due: number | null;
+  payment_method: string | null;
+  status: string;
+  created_at: string;
+  player_name?: string | null;
+  player_phone?: string | null;
+  player_count?: number;
+  is_paused?: boolean;
+  total_paused_sec?: number;
+};
+
+type AuditRow = {
+  id: string;
+  session_id: string | null;
+  table_label: string | null;
+  action: string;
+  reason: string | null;
+  created_at: string;
+};
+
+type ClubInfo = {
+  id: string;
+  name: string;
+  upi_id: string;
+  slug?: string;
+};
+
+type ContactRow = {
+  key: string;
+  name: string;
+  phone: string | null;
+  visits: number;
+  totalSpent: number;
+  lastVisitAt: string;
+};
+
+type OwnerResponse = {
+  clubName: string;
+  club: ClubInfo | null;
+  pricing?: PricingRules;
+  subscription?: ClubSubscription;
+  shifts?: {
+    currentShift: CurrentShiftSummary;
+    handovers: ShiftHandoverRecord[];
+  };
+  summary: SummaryStats;
+  tableBreakdown: TableBreakdown[];
+  sessions: SessionRow[];
+  contacts: ContactRow[];
+  auditLogs: AuditRow[];
+  serverNow: string;
+};
+
+function formatDateTime(iso: string | null) {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleString([], {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function formatDuration(
+  startedAt: string,
+  stoppedAt: string | null,
+  nowMs?: number,
+  pausedSec = 0
+) {
+  if (!stoppedAt && !nowMs) return "00:00";
+  const endMs = stoppedAt ? new Date(stoppedAt).getTime() : (nowMs as number);
+  const sec = Math.max(
+    0,
+    Math.floor((endMs - new Date(startedAt).getTime()) / 1000) - pausedSec
+  );
+  const h = Math.floor(sec / 3600);
+  const mins = Math.floor((sec % 3600) / 60);
+  const rem = sec % 60;
+  if (h > 0) {
+    return `${String(h).padStart(2, "0")}:${String(mins).padStart(
+      2,
+      "0"
+    )}:${String(rem).padStart(2, "0")}`;
+  }
+  return `${String(mins).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+}
+
+function formatElapsedHMS(
+  startedAt: string,
+  nowMs: number,
+  stoppedAt?: string | null,
+  pausedSec = 0
+) {
+  if (!stoppedAt && !nowMs) return "00:00:00";
+  const endMs = stoppedAt ? new Date(stoppedAt).getTime() : nowMs;
+  const sec = Math.max(
+    0,
+    Math.floor((endMs - new Date(startedAt).getTime()) / 1000) - pausedSec
+  );
+  const h = String(Math.floor(sec / 3600)).padStart(2, "0");
+  const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
+  const s = String(sec % 60).padStart(2, "0");
+  return `${h}:${m}:${s}`;
+}
+
+function getLocalTodayString() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
+  const storageKey = `framely_owner_pin_${clubKey || "default"}`;
+  const [pinInput, setPinInput] = useState("");
+  const pinInputRef = useRef<HTMLInputElement>(null);
+  const [pin, setPin] = useState<string | null>(null);
+  const [authError, setAuthError] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [unlocking, setUnlocking] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const [range, setRange] = useState<RangeMode>("today");
+  const [selectedDate, setSelectedDate] = useState("");
+  const [activeTab, setActiveTab] = useState<
+    "audit" | "sessions" | "contacts" | "shifts"
+  >("audit");
+  const [sessionFilter, setSessionFilter] = useState<
+    "all" | "paid" | "cancelled"
+  >("all");
+
+  const [data, setData] = useState<OwnerResponse | null>(null);
+  const [nowMs, setNowMs] = useState<number>(0);
+  const [offsetMs, setOffsetMs] = useState(0);
+
+  // Table CRUD modal
+  const [tableModalOpen, setTableModalOpen] = useState(false);
+  const [editingTable, setEditingTable] = useState<TableBreakdown | null>(null);
+  const [formLabel, setFormLabel] = useState("");
+  const [formRate, setFormRate] = useState("140");
+  const [savingTable, setSavingTable] = useState(false);
+  const [modalError, setModalError] = useState("");
+
+  // UPI & QR settings modal
+  const [upiModalOpen, setUpiModalOpen] = useState(false);
+  const [upiClubName, setUpiClubName] = useState("");
+  const [upiIdInput, setUpiIdInput] = useState("");
+  const [upiPasteInput, setUpiPasteInput] = useState("");
+  const [upiSaving, setUpiSaving] = useState(false);
+  const [upiError, setUpiError] = useState("");
+  const [upiNotice, setUpiNotice] = useState("");
+
+  // Club Rename modal
+  const [clubNameModalOpen, setClubNameModalOpen] = useState(false);
+  const [clubNameInput, setClubNameInput] = useState("");
+  const [clubNameSaving, setClubNameSaving] = useState(false);
+  const [clubNameError, setClubNameError] = useState("");
+
+  // Flexible Pricing Rules modal
+  const [pricingModalOpen, setPricingModalOpen] = useState(false);
+  const [pricingTargetTableId, setPricingTargetTableId] = useState("");
+  const [minMinutesInput, setMinMinutesInput] = useState("0");
+  const [peakRateInput, setPeakRateInput] = useState("");
+  const [peakStartInput, setPeakStartInput] = useState("17");
+  const [peakEndInput, setPeakEndInput] = useState("23");
+  const [extraPlayerInput, setExtraPlayerInput] = useState("0");
+  const [pricingSaving, setPricingSaving] = useState(false);
+  const [pricingError, setPricingError] = useState("");
+
+  // SaaS Plan / Security PINs modal
+  const [planModalOpen, setPlanModalOpen] = useState(false);
+  const [planSaving, setPlanSaving] = useState(false);
+  const [newWorkerPin, setNewWorkerPin] = useState("");
+  const [newOwnerPin, setNewOwnerPin] = useState("");
+  const [planNotice, setPlanNotice] = useState("");
+
+  // WhatsApp Retention Broadcast state
+  const [broadcastMessage, setBroadcastMessage] = useState(
+    "Hey {name}! Happy Hours at {club} today — come break a frame and enjoy priority table rates!"
+  );
+  const [sentKeys, setSentKeys] = useState<string[]>([]);
+
+  const loadSummary = useCallback(
+    async (
+      activePin: string,
+      activeRange: RangeMode,
+      activeDate: string
+    ): Promise<boolean> => {
+      setRefreshing(true);
+      try {
+        const params = new URLSearchParams({ range: activeRange });
+        if (activeRange === "today" && activeDate) {
+          params.set("date", activeDate);
+        }
+        if (clubKey) {
+          params.set("clubKey", clubKey);
+        }
+        const { ok, status, data: resData } = await fetchJson<OwnerResponse>(
+          `/api/owner/summary?${params.toString()}`,
+          {
+            headers: { "x-owner-pin": activePin },
+            cache: "no-store",
+          }
+        );
+
+        if (status === 401) {
+          sessionStorage.removeItem(storageKey);
+          setPin(null);
+          setPinInput("");
+          setAuthError("Wrong Owner PIN. Please try again.");
+          setTimeout(() => pinInputRef.current?.focus(), 0);
+          return false;
+        }
+
+        if (!ok) {
+          const msg = resData.error || "Failed to load owner summary";
+          setLoadError(msg);
+          setAuthError(msg);
+          return false;
+        }
+
+        setData(resData);
+        if (resData.serverNow) {
+          setOffsetMs(new Date(resData.serverNow).getTime() - Date.now());
+        }
+        setAuthError("");
+        setLoadError("");
+        return true;
+      } catch (e: unknown) {
+        const msg =
+          e instanceof Error ? e.message : "Failed to load owner summary";
+        setLoadError(msg);
+        setAuthError(msg);
+        return false;
+      } finally {
+        setRefreshing(false);
+      }
+    },
+    [clubKey, storageKey]
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    const restore = setTimeout(() => {
+      const todayStr = getLocalTodayString();
+      setSelectedDate(todayStr);
+      setNowMs(Date.now());
+      const saved = sessionStorage.getItem(storageKey);
+      if (!saved) return;
+      void loadSummary(saved, "today", todayStr).then((verified) => {
+        if (!cancelled && verified) {
+          setPin(saved);
+        }
+      });
+    }, 0);
+    return () => {
+      cancelled = true;
+      clearTimeout(restore);
+    };
+  }, [storageKey, loadSummary]);
+
+  useEffect(() => {
+    if (!pin) return;
+    const initial = setTimeout(() => {
+      void loadSummary(pin, range, selectedDate);
+    }, 0);
+    const poll = setInterval(() => {
+      void loadSummary(pin, range, selectedDate);
+    }, 10000);
+    const tick = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => {
+      clearTimeout(initial);
+      clearInterval(poll);
+      clearInterval(tick);
+    };
+  }, [pin, range, selectedDate, loadSummary]);
+
+  async function handleUnlock(e: React.FormEvent) {
+    e.preventDefault();
+    const cleaned = pinInput.trim();
+    if (!cleaned) return;
+    setUnlocking(true);
+    setAuthError("");
+    const verified = await loadSummary(cleaned, range, selectedDate);
+    if (verified) {
+      sessionStorage.setItem(storageKey, cleaned);
+      setPin(cleaned);
+    }
+    setUnlocking(false);
+  }
+
+  function openCreateModal() {
+    setEditingTable(null);
+    const count = data?.tableBreakdown.length ?? 0;
+    setFormLabel(`Table ${count + 1}`);
+    setFormRate("140");
+    setModalError("");
+    setTableModalOpen(true);
+  }
+
+  function openEditModal(tbl: TableBreakdown) {
+    setEditingTable(tbl);
+    setFormLabel(tbl.label);
+    setFormRate(String(tbl.rate_per_min || 140));
+    setModalError("");
+    setTableModalOpen(true);
+  }
+
+  async function handleSaveTable(e: React.FormEvent) {
+    e.preventDefault();
+    if (!pin) return;
+    setSavingTable(true);
+    setModalError("");
+
+    try {
+      const isEdit = Boolean(editingTable);
+      const { ok, data: resData } = await fetchJson("/api/owner/tables", {
+        method: isEdit ? "PATCH" : "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-owner-pin": pin,
+        },
+        body: JSON.stringify(
+          isEdit
+            ? {
+                tableId: editingTable!.tableId,
+                label: formLabel.trim(),
+                ratePerHour: Number(formRate),
+              }
+            : {
+                clubId: data?.club?.id,
+                clubKey,
+                label: formLabel.trim(),
+                ratePerHour: Number(formRate),
+              }
+        ),
+      });
+
+      if (!ok) {
+        setModalError(resData.error || "Failed to save table");
+        return;
+      }
+
+      setTableModalOpen(false);
+      await loadSummary(pin, range, selectedDate);
+    } catch (e: unknown) {
+      setModalError(e instanceof Error ? e.message : "Failed to save table");
+    } finally {
+      setSavingTable(false);
+    }
+  }
+
+  async function handleDeleteTable() {
+    if (!pin || !editingTable) return;
+    setSavingTable(true);
+    setModalError("");
+
+    try {
+      const { ok, data: resData } = await fetchJson("/api/owner/tables", {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          "x-owner-pin": pin,
+        },
+        body: JSON.stringify({ tableId: editingTable.tableId }),
+      });
+
+      if (!ok) {
+        setModalError(resData.error || "Failed to remove table");
+        return;
+      }
+
+      setTableModalOpen(false);
+      await loadSummary(pin, range, selectedDate);
+    } catch (e: unknown) {
+      setModalError(
+        e instanceof Error ? e.message : "Failed to remove table"
+      );
+    } finally {
+      setSavingTable(false);
+    }
+  }
+
+  function openUpiModal() {
+    setUpiClubName(data?.club?.name || data?.clubName || "Snooker Club");
+    setUpiIdInput(data?.club?.upi_id || "");
+    setUpiPasteInput("");
+    setUpiError("");
+    setUpiNotice("");
+    setUpiModalOpen(true);
+  }
+
+  async function handleQrImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUpiError("");
+    setUpiNotice("");
+
+    try {
+      const DetectorCtor = (
+        window as unknown as {
+          BarcodeDetector?: new (opts?: { formats?: string[] }) => {
+            detect: (
+              img: ImageBitmapSource
+            ) => Promise<Array<{ rawValue?: string }>>;
+          };
+        }
+      ).BarcodeDetector;
+
+      if (!DetectorCtor) {
+        setUpiError(
+          "Auto-scan from image is not supported in this browser — enter your UPI ID or paste your upi:// link below."
+        );
+        return;
+      }
+
+      const bitmap = await createImageBitmap(file);
+      const detector = new DetectorCtor({ formats: ["qr_code"] });
+      const results = await detector.detect(bitmap);
+      const raw = results[0]?.rawValue ?? "";
+      const parsed = parseUpiUri(raw);
+      if (!parsed.upiId) {
+        setUpiError(
+          "Could not find a valid UPI ID inside that QR image. Please enter it manually."
+        );
+        return;
+      }
+      setUpiIdInput(parsed.upiId);
+      if (parsed.payeeName) setUpiClubName(parsed.payeeName);
+      setUpiNotice(`Extracted UPI ID: ${parsed.upiId}`);
+    } catch {
+      setUpiError("Could not read QR image. Enter your UPI ID manually.");
+    } finally {
+      e.target.value = "";
+    }
+  }
+
+  async function handleSaveUpi(e: React.FormEvent) {
+    e.preventDefault();
+    if (!pin) return;
+    const cleanedUpi = upiIdInput.trim();
+    const cleanedName = upiClubName.trim();
+
+    if (!isValidUpiId(cleanedUpi)) {
+      setUpiError(
+        "Enter a valid UPI ID (e.g. merchant@okaxis or 9876543210@ybl)."
+      );
+      return;
+    }
+
+    setUpiSaving(true);
+    setUpiError("");
+    setUpiNotice("");
+    try {
+      const { ok, data: resData } = await fetchJson("/api/owner/club", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-owner-pin": pin,
+        },
+        body: JSON.stringify({
+          clubId: data?.club?.id,
+          clubKey,
+          name: cleanedName,
+          upiId: cleanedUpi,
+        }),
+      });
+      if (!ok) {
+        setUpiError(resData.error || "Failed to save UPI settings");
+        return;
+      }
+      setUpiModalOpen(false);
+      await loadSummary(pin, range, selectedDate);
+    } catch (err: unknown) {
+      setUpiError(
+        err instanceof Error ? err.message : "Failed to save UPI settings"
+      );
+    } finally {
+      setUpiSaving(false);
+    }
+  }
+
+  function openClubNameModal() {
+    setClubNameInput(data?.club?.name || data?.clubName || "");
+    setClubNameError("");
+    setClubNameModalOpen(true);
+  }
+
+  async function handleSaveClubName(e: React.FormEvent) {
+    e.preventDefault();
+    if (!pin) return;
+    const cleaned = clubNameInput.trim();
+    if (!cleaned) {
+      setClubNameError("Club name is required.");
+      return;
+    }
+
+    setClubNameSaving(true);
+    setClubNameError("");
+    try {
+      const { ok, data: resData } = await fetchJson("/api/owner/club", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-owner-pin": pin,
+        },
+        body: JSON.stringify({
+          clubId: data?.club?.id,
+          clubKey,
+          name: cleaned,
+        }),
+      });
+      if (!ok) {
+        setClubNameError(resData.error || "Failed to update club name");
+        return;
+      }
+      setClubNameModalOpen(false);
+      await loadSummary(pin, range, selectedDate);
+    } catch (err: unknown) {
+      setClubNameError(
+        err instanceof Error ? err.message : "Failed to update club name"
+      );
+    } finally {
+      setClubNameSaving(false);
+    }
+  }
+
+  function openPricingModal() {
+    const p = data?.pricing;
+    setPricingTargetTableId("");
+    setMinMinutesInput(String(p?.minMinutes ?? 0));
+    setPeakRateInput(p?.peakRate ? String(p.peakRate) : "");
+    setPeakStartInput(String(p?.peakStartHour ?? 17));
+    setPeakEndInput(String(p?.peakEndHour ?? 23));
+    setExtraPlayerInput(String(p?.extraPlayerRate ?? 0));
+    setPricingError("");
+    setPricingModalOpen(true);
+  }
+
+  async function handleSavePricing(e: React.FormEvent) {
+    e.preventDefault();
+    if (!pin) return;
+    setPricingSaving(true);
+    setPricingError("");
+
+    try {
+      const { ok, data: resData } = await fetchJson("/api/owner/settings", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-owner-pin": pin,
+        },
+        body: JSON.stringify({
+          clubId: data?.club?.id,
+          clubKey,
+          tableId: pricingTargetTableId || undefined,
+          pricing: {
+            minMinutes: Number(minMinutesInput || 0),
+            peakRate: peakRateInput.trim() ? Number(peakRateInput) : null,
+            peakStartHour: Number(peakStartInput || 17),
+            peakEndHour: Number(peakEndInput || 23),
+            extraPlayerRate: Number(extraPlayerInput || 0),
+          },
+        }),
+      });
+      if (!ok) {
+        setPricingError(resData.error || "Failed to save pricing rules");
+        return;
+      }
+      setPricingModalOpen(false);
+      await loadSummary(pin, range, selectedDate);
+    } catch (err: unknown) {
+      setPricingError(
+        err instanceof Error ? err.message : "Failed to save pricing rules"
+      );
+    } finally {
+      setPricingSaving(false);
+    }
+  }
+
+  async function handleUpdatePlanOrPins(payload: Record<string, unknown>) {
+    if (!pin) return;
+    setPlanSaving(true);
+    setPlanNotice("");
+    try {
+      const { ok, data: resData } = await fetchJson("/api/owner/settings", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-owner-pin": pin,
+        },
+        body: JSON.stringify({
+          clubId: data?.club?.id,
+          clubKey,
+          ...payload,
+        }),
+      });
+      if (!ok) {
+        setPlanNotice(resData.error || "Update failed");
+        return;
+      }
+      if (typeof payload.ownerPin === "string" && /^\d{4}$/.test(payload.ownerPin)) {
+        sessionStorage.setItem(storageKey, payload.ownerPin);
+        setPin(payload.ownerPin);
+        setNewOwnerPin("");
+      }
+      if (typeof payload.workerPin === "string") setNewWorkerPin("");
+      setPlanNotice("Settings updated cleanly.");
+      await loadSummary(
+        typeof payload.ownerPin === "string" ? payload.ownerPin : pin,
+        range,
+        selectedDate
+      );
+    } finally {
+      setPlanSaving(false);
+    }
+  }
+
+  if (!pin) {
+    return (
+      <main className="snooker-baize-bg relative flex min-h-screen items-center justify-center overflow-hidden p-6 text-white">
+        <form
+          onSubmit={handleUnlock}
+          className="liquid-glass relative w-full max-w-sm space-y-5 rounded-[2rem] border-amber-400/25 p-7 animate-fade-up"
+        >
+          <div className="flex items-center gap-3">
+            <span className="flex h-11 w-11 items-center justify-center rounded-full border border-amber-300/35 bg-gradient-to-br from-amber-400 via-amber-600 to-amber-950 shadow-lg">
+              <ShieldCheck className="h-5 w-5 text-amber-100" />
+            </span>
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-300">
+                Anti-Skimming Vault
+              </p>
+              <h1 className="text-2xl font-bold tracking-tight">Owner PIN</h1>
+            </div>
+          </div>
+
+          <input
+            ref={pinInputRef}
+            type="password"
+            inputMode="numeric"
+            pattern="\d{4}"
+            maxLength={4}
+            value={pinInput}
+            onChange={(e) =>
+              setPinInput(e.target.value.replace(/\D/g, "").slice(0, 4))
+            }
+            placeholder="••••"
+            className="liquid-glass-subtle w-full rounded-2xl px-4 py-3.5 text-center font-mono text-2xl tracking-[0.5em] text-white placeholder:text-zinc-600 outline-none focus:border-amber-400/60"
+          />
+
+          {authError && (
+            <p className="rounded-xl border border-red-400/30 bg-red-500/15 px-3 py-2 text-center text-xs text-red-200">
+              {authError}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={unlocking}
+            className="glass-shimmer flex w-full items-center justify-center gap-2 rounded-2xl border border-amber-300/40 bg-gradient-to-r from-amber-400 to-orange-400 py-3.5 font-bold text-zinc-950 shadow-lg transition active:scale-[0.98] disabled:opacity-50"
+          >
+            {unlocking ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Unlock className="h-4 w-4" />
+            )}
+            Unlock Owner View
+          </button>
+        </form>
+      </main>
+    );
+  }
+
+  const summary = data?.summary ?? {
+    cashTotal: 0,
+    cashCount: 0,
+    upiTotal: 0,
+    upiCount: 0,
+    totalRevenue: 0,
+    paidCount: 0,
+    cancelledCount: 0,
+    openCount: 0,
+    auditCount: 0,
+  };
+
+  const cashPct =
+    summary.totalRevenue > 0
+      ? Math.round((summary.cashTotal / summary.totalRevenue) * 100)
+      : 0;
+  const upiPct = summary.totalRevenue > 0 ? 100 - cashPct : 0;
+
+  const visibleSessions = (data?.sessions ?? []).filter((s) => {
+    if (sessionFilter === "paid") return s.status === "paid";
+    if (sessionFilter === "cancelled") return s.status === "cancelled";
+    return true;
+  });
+
+  const contactsWithPhone = (data?.contacts ?? []).filter((c) => Boolean(c.phone));
+  const staffHref = clubKey ? `/c/${clubKey}/staff` : "/staff";
+  const leaderboardHref = clubKey
+    ? `/c/${clubKey}/leaderboard`
+    : "/leaderboard";
+  const sub = data?.subscription;
+
+  return (
+    <main className="snooker-baize-bg relative min-h-screen overflow-hidden px-4 py-6 text-white sm:px-6">
+      <div className="relative mx-auto max-w-5xl space-y-6 animate-fade-up">
+        {/* Header */}
+        <header className="liquid-glass flex flex-wrap items-center justify-between gap-4 rounded-3xl px-5 py-4">
+          <div className="flex items-center gap-3">
+            <Link
+              href={staffHref}
+              className="liquid-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-zinc-200 hover:bg-white/10"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Staff
+            </Link>
+            <div>
+              <div className="flex items-center gap-1.5">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-300">
+                  {data?.clubName || "Snooker Club"} · Owner View
+                </p>
+                <button
+                  type="button"
+                  onClick={openClubNameModal}
+                  title="Change Club Name"
+                  className="rounded-md p-1 text-amber-300/80 transition hover:bg-white/10 hover:text-amber-200"
+                >
+                  <Pencil className="h-3 w-3" />
+                </button>
+              </div>
+              <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
+                Cash vs. UPI & Audit Ledger
+              </h1>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {sub && (
+              <button
+                type="button"
+                onClick={() => {
+                  setPlanNotice("");
+                  setPlanModalOpen(true);
+                }}
+                className={`liquid-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
+                  sub.planStatus === "expired"
+                    ? "border-rose-400/45 bg-rose-500/20 text-rose-200"
+                    : sub.planStatus === "active"
+                    ? "border-emerald-400/40 bg-emerald-500/20 text-emerald-200"
+                    : "border-amber-400/35 bg-amber-500/15 text-amber-200"
+                }`}
+              >
+                <Crown className="h-3.5 w-3.5" />
+                {sub.planStatus === "active"
+                  ? "Pro Active"
+                  : sub.planStatus === "expired"
+                  ? "Trial Expired"
+                  : `Trial · ${sub.daysLeft}d`}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={openPricingModal}
+              className="liquid-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-zinc-200 hover:bg-white/10"
+            >
+              <Sliders className="h-3.5 w-3.5 text-emerald-300" />
+              Pricing Rules
+            </button>
+            <button
+              type="button"
+              onClick={openUpiModal}
+              className="liquid-pill inline-flex items-center gap-1.5 rounded-xl border-amber-400/30 bg-amber-500/15 px-3.5 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25 active:scale-95"
+            >
+              <QrCode className="h-3.5 w-3.5 text-amber-300" />
+              UPI & QR
+            </button>
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300/35 bg-emerald-500/20 px-3.5 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/30 active:scale-95"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Table
+            </button>
+            <button
+              type="button"
+              onClick={() => void loadSummary(pin, range, selectedDate)}
+              className="liquid-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-zinc-200 hover:bg-white/10"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 text-emerald-300 ${
+                  refreshing ? "animate-spin" : ""
+                }`}
+              />
+              Refresh
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                sessionStorage.removeItem(storageKey);
+                setPin(null);
+                setPinInput("");
+              }}
+              className="liquid-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-zinc-200 hover:bg-white/10"
+            >
+              <Lock className="h-3.5 w-3.5 text-zinc-400" />
+              Lock
+            </button>
+          </div>
+        </header>
+
+        {/* Range & Date Filter Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="liquid-pill inline-flex rounded-2xl p-1">
+            {(
+              [
+                { id: "today", label: "Day View" },
+                { id: "7d", label: "Last 7 Days" },
+                { id: "all", label: "All Time" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                onClick={() => setRange(opt.id)}
+                className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                  range === opt.id
+                    ? "bg-amber-400/25 text-amber-200"
+                    : "text-zinc-400 hover:text-zinc-200"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Link
+              href={leaderboardHref}
+              className="liquid-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-[#f3d59b] hover:bg-white/10"
+            >
+              <Trophy className="h-3.5 w-3.5 text-[#d4af37]" />
+              Leaderboard
+            </Link>
+            {range === "today" && (
+              <label className="liquid-pill inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs text-zinc-200">
+                <Calendar className="h-3.5 w-3.5 text-amber-300" />
+                <input
+                  type="date"
+                  value={selectedDate}
+                  onChange={(e) => setSelectedDate(e.target.value)}
+                  className="bg-transparent text-xs text-white outline-none [color-scheme:dark]"
+                />
+              </label>
+            )}
+          </div>
+        </div>
+
+        {loadError && (
+          <p className="rounded-2xl border border-red-400/30 bg-red-500/15 px-4 py-3 text-sm text-red-200">
+            {loadError}
+          </p>
+        )}
+
+        {/* Revenue & Anti-Skimming KPI Cards */}
+        <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="liquid-glass rounded-2xl p-4">
+            <div className="flex items-center justify-between text-zinc-400">
+              <span className="text-[11px] uppercase tracking-wider">
+                Total Collection
+              </span>
+              <IndianRupee className="h-3.5 w-3.5 text-emerald-400" />
+            </div>
+            <p className="mt-1.5 text-2xl font-bold text-white tabular-nums">
+              ₹{summary.totalRevenue.toFixed(2)}
+            </p>
+            <p className="mt-1 text-[11px] text-zinc-400">
+              {summary.paidCount} settled sessions
+            </p>
+          </div>
+
+          <div className="liquid-glass rounded-2xl border-emerald-400/25 p-4">
+            <div className="flex items-center justify-between text-emerald-300/80">
+              <span className="text-[11px] uppercase tracking-wider">Cash</span>
+              <Banknote className="h-3.5 w-3.5" />
+            </div>
+            <p className="mt-1.5 text-2xl font-bold text-emerald-300 tabular-nums">
+              ₹{summary.cashTotal.toFixed(2)}
+            </p>
+            <p className="mt-1 text-[11px] text-zinc-400">
+              {summary.cashCount} frames · {cashPct}%
+            </p>
+          </div>
+
+          <div className="liquid-glass rounded-2xl border-sky-400/25 p-4">
+            <div className="flex items-center justify-between text-sky-300/80">
+              <span className="text-[11px] uppercase tracking-wider">UPI</span>
+              <QrCode className="h-3.5 w-3.5" />
+            </div>
+            <p className="mt-1.5 text-2xl font-bold text-sky-300 tabular-nums">
+              ₹{summary.upiTotal.toFixed(2)}
+            </p>
+            <p className="mt-1 text-[11px] text-zinc-400">
+              {summary.upiCount} frames · {upiPct}%
+            </p>
+          </div>
+
+          <div
+            className={`liquid-glass rounded-2xl p-4 ${
+              summary.cancelledCount > 0
+                ? "border-rose-400/40 bg-rose-500/10"
+                : ""
+            }`}
+          >
+            <div className="flex items-center justify-between text-rose-300/90">
+              <span className="text-[11px] uppercase tracking-wider">
+                Cancelled
+              </span>
+              <AlertTriangle className="h-3.5 w-3.5" />
+            </div>
+            <p className="mt-1.5 text-2xl font-bold text-rose-300 tabular-nums">
+              {summary.cancelledCount}
+            </p>
+            <p className="mt-1 text-[11px] text-zinc-400">
+              {summary.openCount} open now
+            </p>
+          </div>
+        </section>
+
+        {/* Cash vs UPI Split Bar */}
+        <section className="liquid-glass-subtle rounded-2xl p-4 space-y-2.5">
+          <div className="flex items-center justify-between text-xs font-medium">
+            <span className="text-emerald-300">Cash ({cashPct}%)</span>
+            <span className="text-zinc-400">Payment Split</span>
+            <span className="text-sky-300">UPI ({upiPct}%)</span>
+          </div>
+          <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-white/10">
+            <div
+              className="bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500"
+              style={{ width: `${cashPct}%` }}
+            />
+            <div
+              className="bg-gradient-to-r from-sky-400 to-blue-500 transition-all duration-500"
+              style={{ width: `${upiPct}%` }}
+            />
+          </div>
+        </section>
+
+        {/* Per-Table Breakdown & Management */}
+        <section className="liquid-glass rounded-3xl p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-zinc-300">
+              Tables & Revenue Breakdown
+            </h2>
+            <span className="text-[11px] text-zinc-400">
+              Owner-only table controls
+            </span>
+          </div>
+          {(data?.tableBreakdown.length ?? 0) === 0 ? (
+            <p className="py-4 text-center text-xs text-zinc-400">
+              No tables yet. Click Add Table above to create one.
+            </p>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {data?.tableBreakdown.map((tbl) => {
+                const active = tbl.activeSession;
+                const syncedNow = nowMs ? nowMs + offsetMs : 0;
+                const endMs = active
+                  ? active.stopped_at
+                    ? new Date(active.stopped_at).getTime()
+                    : syncedNow
+                  : 0;
+                const rawElapsedSec =
+                  active && endMs > 0
+                    ? Math.max(
+                        0,
+                        Math.floor(
+                          (endMs - new Date(active.started_at).getTime()) / 1000
+                        )
+                      )
+                    : 0;
+                const activeElapsedSec = Math.max(
+                  0,
+                  rawElapsedSec - (active?.total_paused_sec ?? 0)
+                );
+                const liveEst = active
+                  ? active.amount_due != null
+                    ? Number(active.amount_due)
+                    : calculateHourlyBill(
+                        activeElapsedSec,
+                        Number(tbl.rate_per_min),
+                        {
+                          rules: tbl.pricing,
+                          playerCount: active.player_count ?? 2,
+                          startedAt: active.started_at,
+                        }
+                      ).amountDue
+                  : 0;
+
+                return (
+                  <div
+                    key={tbl.tableId}
+                    className={`liquid-glass-subtle rounded-2xl p-3.5 space-y-2 ${
+                      active?.is_paused
+                        ? "border-sky-400/40 bg-sky-500/[0.06]"
+                        : active
+                        ? "border-emerald-400/35 bg-emerald-500/[0.06]"
+                        : ""
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="block truncate font-semibold text-white">
+                          {tbl.label}
+                        </span>
+                        <span className="text-[10px] text-zinc-400">
+                          ₹{Number(tbl.rate_per_min).toFixed(0)}/hr
+                          {tbl.pricing?.minMinutes
+                            ? ` · Min ${tbl.pricing.minMinutes}m`
+                            : ""}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-bold text-emerald-300 tabular-nums">
+                          ₹{tbl.totalRevenue.toFixed(2)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(tbl)}
+                          title="Edit or Remove Table"
+                          className="liquid-pill rounded-lg p-1.5 text-zinc-300 transition hover:bg-white/10 hover:text-white"
+                        >
+                          <Pencil className="h-3 w-3" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {active && (
+                      <div className="rounded-xl border border-emerald-400/25 bg-black/25 px-2.5 py-2 text-[11px] space-y-1">
+                        <div className="flex items-center justify-between">
+                          <span
+                            className={`inline-flex items-center gap-1.5 font-semibold ${
+                              active.is_paused
+                                ? "text-sky-300"
+                                : "text-emerald-300"
+                            }`}
+                          >
+                            <span className="relative flex h-2 w-2">
+                              {!active.is_paused && (
+                                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                              )}
+                              <span
+                                className={`relative inline-flex h-2 w-2 rounded-full ${
+                                  active.is_paused
+                                    ? "bg-sky-400"
+                                    : "bg-emerald-400"
+                                }`}
+                              />
+                            </span>
+                            {active.is_paused
+                              ? "Paused"
+                              : active.stopped_at
+                              ? "Unpaid"
+                              : active.status === "stop_requested"
+                              ? "Stop Req"
+                              : "Running"}
+                          </span>
+                          <span className="inline-flex items-center gap-1 font-mono font-bold text-white tabular-nums">
+                            <Clock className="h-3 w-3 text-emerald-400" />
+                            {formatElapsedHMS(
+                              active.started_at,
+                              syncedNow,
+                              active.stopped_at,
+                              active.total_paused_sec ?? 0
+                            )}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between text-[10px] text-zinc-300">
+                          <span className="truncate">
+                            {active.player_name || "Walk-in"}
+                          </span>
+                          <span className="font-semibold text-emerald-200 tabular-nums">
+                            Est. ₹{liveEst.toFixed(2)}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between text-[11px] text-zinc-400 tabular-nums">
+                      <span>Cash: ₹{tbl.cashTotal.toFixed(0)}</span>
+                      <span>UPI: ₹{tbl.upiTotal.toFixed(0)}</span>
+                      <span
+                        className={
+                          tbl.cancelledCount > 0
+                            ? "text-rose-300 font-semibold"
+                            : ""
+                        }
+                      >
+                        Cancel: {tbl.cancelledCount}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* Audit Log / Sessions / Contacts + Broadcast Tabs */}
+        <section className="liquid-glass rounded-3xl p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="liquid-pill inline-flex rounded-2xl p-1">
+              <button
+                onClick={() => setActiveTab("audit")}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                  activeTab === "audit"
+                    ? "bg-amber-400/25 text-amber-200"
+                    : "text-zinc-400 hover:text-zinc-200"
+                }`}
+              >
+                <History className="h-3.5 w-3.5" />
+                Audit Trail ({data?.auditLogs.length ?? 0})
+              </button>
+              <button
+                onClick={() => setActiveTab("sessions")}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                  activeTab === "sessions"
+                    ? "bg-emerald-500/25 text-emerald-200"
+                    : "text-zinc-400 hover:text-zinc-200"
+                }`}
+              >
+                <ReceiptText className="h-3.5 w-3.5" />
+                Sessions ({data?.sessions.length ?? 0})
+              </button>
+              <button
+                onClick={() => setActiveTab("contacts")}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                  activeTab === "contacts"
+                    ? "bg-sky-500/25 text-sky-200"
+                    : "text-zinc-400 hover:text-zinc-200"
+                }`}
+              >
+                <Users className="h-3.5 w-3.5" />
+                Contacts ({data?.contacts.length ?? 0})
+              </button>
+              <button
+                onClick={() => setActiveTab("shifts")}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                  activeTab === "shifts"
+                    ? "bg-emerald-500/25 text-emerald-200"
+                    : "text-zinc-400 hover:text-zinc-200"
+                }`}
+              >
+                <ClipboardCheck className="h-3.5 w-3.5" />
+                Shifts ({data?.shifts?.handovers.length ?? 0})
+              </button>
+            </div>
+
+            {activeTab === "contacts" && (data?.contacts.length ?? 0) > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  const escapeCsv = (val: string) => {
+                    const safe = /^[=+\-@\t\r]/.test(val) ? `'${val}` : val;
+                    return `"${safe.replaceAll('"', '""')}"`;
+                  };
+                  const rows = [
+                    ["Name", "Mobile", "Visits", "Total Spent (INR)", "Last Visit"],
+                    ...(data?.contacts ?? []).map((c) => [
+                      c.name,
+                      c.phone ?? "",
+                      String(c.visits),
+                      c.totalSpent.toFixed(2),
+                      new Date(c.lastVisitAt).toISOString(),
+                    ]),
+                  ];
+                  const csv = rows
+                    .map((r) => r.map(escapeCsv).join(","))
+                    .join("\n");
+                  const blob = new Blob([csv], {
+                    type: "text/csv;charset=utf-8;",
+                  });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `framely-player-contacts-${range}.csv`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                className="liquid-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/20"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Export CSV
+              </button>
+            )}
+
+            {activeTab === "sessions" && (
+              <div className="liquid-pill inline-flex rounded-xl p-1 text-[11px]">
+                {(["all", "paid", "cancelled"] as const).map((f) => (
+                  <button
+                    key={f}
+                    onClick={() => setSessionFilter(f)}
+                    className={`rounded-lg px-2.5 py-1 font-semibold capitalize ${
+                      sessionFilter === f
+                        ? "bg-white/15 text-white"
+                        : "text-zinc-400"
+                    }`}
+                  >
+                    {f}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {activeTab === "audit" ? (
+            <div className="space-y-2.5">
+              {(data?.auditLogs.length ?? 0) === 0 && (
+                <p className="py-6 text-center text-xs text-zinc-400">
+                  No audit events recorded in this period yet.
+                </p>
+              )}
+              {data?.auditLogs.map((log) => {
+                const isCancel = log.action === "session_cancelled";
+                const isPay = log.action.startsWith("session_paid");
+
+                return (
+                  <div
+                    key={log.id}
+                    className={`liquid-glass-subtle flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3 ${
+                      isCancel ? "border-rose-400/35 bg-rose-500/10" : ""
+                    }`}
+                  >
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                            isCancel
+                              ? "bg-rose-500/25 text-rose-200"
+                              : isPay
+                              ? "bg-emerald-500/20 text-emerald-200"
+                              : "bg-white/10 text-zinc-300"
+                          }`}
+                        >
+                          {log.action.replaceAll("_", " ")}
+                        </span>
+                        {log.table_label && (
+                          <span className="text-xs font-semibold text-white">
+                            {log.table_label}
+                          </span>
+                        )}
+                      </div>
+                      {log.reason && (
+                        <p className="text-xs text-zinc-300">{log.reason}</p>
+                      )}
+                    </div>
+                    <span className="font-mono text-[11px] text-zinc-400">
+                      {formatDateTime(log.created_at)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          ) : activeTab === "sessions" ? (
+            <div className="space-y-2.5">
+              {visibleSessions.length === 0 && (
+                <p className="py-6 text-center text-xs text-zinc-400">
+                  No sessions match this filter.
+                </p>
+              )}
+              {visibleSessions.map((s) => (
+                <div
+                  key={s.id}
+                  className="liquid-glass-subtle flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3"
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold text-white">
+                        {s.table_label}
+                      </span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                          s.status === "paid"
+                            ? "bg-emerald-500/20 text-emerald-200"
+                            : s.status === "cancelled"
+                            ? "bg-rose-500/20 text-rose-200"
+                            : "bg-amber-500/20 text-amber-200"
+                        }`}
+                      >
+                        {s.status}
+                      </span>
+                      {s.payment_method && (
+                        <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-sky-300">
+                          {s.payment_method}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-zinc-400">
+                      {formatDateTime(s.started_at)} ·{" "}
+                      {s.stopped_at ? (
+                        <>
+                          Duration:{" "}
+                          {formatDuration(
+                            s.started_at,
+                            s.stopped_at,
+                            undefined,
+                            s.total_paused_sec ?? 0
+                          )}
+                        </>
+                      ) : (
+                        <span className="font-mono font-semibold text-emerald-300">
+                          {s.is_paused ? "Paused " : "Running "}
+                          {formatElapsedHMS(
+                            s.started_at,
+                            nowMs ? nowMs + offsetMs : 0,
+                            null,
+                            s.total_paused_sec ?? 0
+                          )}
+                        </span>
+                      )}
+                      {s.player_name && (
+                        <span>
+                          {" "}
+                          · {s.player_name}
+                          {s.player_phone ? ` (${s.player_phone})` : ""}
+                        </span>
+                      )}
+                    </p>
+                  </div>
+
+                  <span className="font-mono text-base font-bold text-white tabular-nums">
+                    ₹{Number(s.amount_due ?? 0).toFixed(2)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : activeTab === "contacts" ? (
+            <div className="space-y-4">
+              {/* WhatsApp Retention Broadcast Composer */}
+              <div className="liquid-glass-subtle space-y-3 rounded-2xl border-emerald-400/25 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-emerald-300">
+                      WhatsApp Retention Broadcast
+                    </p>
+                    <p className="text-[11px] text-zinc-400">
+                      Personalize a message with {"{name}"} and {"{club}"} and send in one tap per player ({sentKeys.length}/{contactsWithPhone.length} sent).
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    {
+                      label: "Happy Hour Offer",
+                      msg: "Hey {name}! Happy Hours at {club} today — enjoy 20% off table time before 6 PM!",
+                    },
+                    {
+                      label: "Fresh Baize / Maintenance",
+                      msg: "Hi {name}, our championship tables at {club} were just re-felted & levelled! Come break a frame tonight.",
+                    },
+                    {
+                      label: "Weekend Tournament",
+                      msg: "Hey {name}! {club} is hosting a weekend snooker knockout. Reply to book your slot!",
+                    },
+                  ].map((tpl) => (
+                    <button
+                      key={tpl.label}
+                      type="button"
+                      onClick={() => setBroadcastMessage(tpl.msg)}
+                      className="liquid-pill rounded-lg px-2.5 py-1 text-[11px] font-medium text-emerald-200 hover:bg-emerald-500/15"
+                    >
+                      {tpl.label}
+                    </button>
+                  ))}
+                </div>
+
+                <textarea
+                  rows={2}
+                  value={broadcastMessage}
+                  onChange={(e) => setBroadcastMessage(e.target.value)}
+                  className="liquid-glass-subtle w-full resize-none rounded-xl px-3.5 py-2 text-xs text-white outline-none focus:border-emerald-400/60"
+                />
+              </div>
+
+              {(data?.contacts.length ?? 0) === 0 && (
+                <p className="py-6 text-center text-xs text-zinc-400">
+                  No player check-ins recorded in this period yet.
+                </p>
+              )}
+
+              <div className="space-y-2.5">
+                {data?.contacts.map((c) => {
+                  const digits = toWhatsAppDigits(c.phone);
+                  const personalized = broadcastMessage
+                    .replaceAll("{name}", c.name)
+                    .replaceAll("{club}", data?.clubName || "our club");
+                  const waHref = digits
+                    ? `https://wa.me/${digits}?text=${encodeURIComponent(
+                        personalized
+                      )}`
+                    : null;
+                  const wasSent = sentKeys.includes(c.key);
+
+                  return (
+                    <div
+                      key={c.key}
+                      className="liquid-glass-subtle flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3"
+                    >
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-white">
+                            {c.name}
+                          </span>
+                          <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-zinc-300">
+                            {c.visits} {c.visits === 1 ? "visit" : "visits"}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-3 text-[11px] text-zinc-400">
+                          {c.phone ? (
+                            <a
+                              href={`tel:${c.phone}`}
+                              className="inline-flex items-center gap-1 font-mono text-sky-300 hover:underline"
+                            >
+                              <Phone className="h-3 w-3" />
+                              {c.phone}
+                            </a>
+                          ) : (
+                            <span>No mobile provided</span>
+                          )}
+                          <span>Last visit: {formatDateTime(c.lastVisitAt)}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2.5">
+                        <span className="font-mono text-sm font-bold text-emerald-300 tabular-nums">
+                          ₹{c.totalSpent.toFixed(2)}
+                        </span>
+                        {waHref && (
+                          <a
+                            href={waHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() =>
+                              setSentKeys((prev) =>
+                                prev.includes(c.key) ? prev : [...prev, c.key]
+                              )
+                            }
+                            className={`liquid-pill inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                              wasSent
+                                ? "border-emerald-400/40 bg-emerald-500/20 text-emerald-200"
+                                : "text-emerald-300 hover:bg-emerald-500/15"
+                            }`}
+                          >
+                            {wasSent ? (
+                              <>
+                                <Check className="h-3 w-3" />
+                                Sent
+                              </>
+                            ) : (
+                              <>
+                                <Send className="h-3 w-3" />
+                                WhatsApp
+                              </>
+                            )}
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {data?.shifts?.currentShift && (
+                <div className="liquid-glass-subtle rounded-2xl border-emerald-400/30 p-4 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-emerald-300">
+                      Current Open Shift Drawer
+                    </span>
+                    <span className="text-[11px] text-zinc-400">
+                      Started {formatDateTime(data.shifts.currentShift.shiftStartedAt)}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-3 pt-1">
+                    <div>
+                      <p className="text-[10px] uppercase text-zinc-400">
+                        Expected Cash
+                      </p>
+                      <p className="font-mono text-lg font-bold text-emerald-300 tabular-nums">
+                        ₹{data.shifts.currentShift.expectedCash.toFixed(2)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] uppercase text-zinc-400">
+                        UPI Settled
+                      </p>
+                      <p className="font-mono text-lg font-bold text-sky-300 tabular-nums">
+                        ₹{data.shifts.currentShift.upiTotal.toFixed(2)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] uppercase text-zinc-400">
+                        Cancelled
+                      </p>
+                      <p className="font-mono text-lg font-bold text-rose-300 tabular-nums">
+                        {data.shifts.currentShift.cancelledCount}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {(data?.shifts?.handovers.length ?? 0) === 0 ? (
+                <p className="py-6 text-center text-xs text-zinc-400">
+                  No shift handovers submitted yet. Staff can submit one from the Staff Console.
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {data?.shifts?.handovers.map((h) => {
+                    const isSkipped =
+                      h.variance == null || h.countedCash == null;
+                    const varianceVal = h.variance ?? 0;
+                    const isMatch = !isSkipped && Math.abs(varianceVal) < 1;
+                    return (
+                      <div
+                        key={h.id}
+                        className={`liquid-glass-subtle rounded-2xl p-4 space-y-2 ${
+                          !isSkipped && !isMatch
+                            ? "border-rose-400/35 bg-rose-500/10"
+                            : ""
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="font-semibold text-white">
+                              {h.staffName}
+                            </span>
+                            <span
+                              className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                                isSkipped
+                                  ? "bg-zinc-500/25 text-zinc-200"
+                                  : isMatch
+                                  ? "bg-emerald-500/20 text-emerald-200"
+                                  : varianceVal < 0
+                                  ? "bg-rose-500/25 text-rose-200"
+                                  : "bg-amber-500/20 text-amber-200"
+                              }`}
+                            >
+                              {isSkipped
+                                ? "Drawer Count Skipped"
+                                : isMatch
+                                ? "Cash Matched"
+                                : varianceVal < 0
+                                ? `Shortage -₹${Math.abs(varianceVal).toFixed(2)}`
+                                : `Excess +₹${varianceVal.toFixed(2)}`}
+                            </span>
+                          </div>
+                          <span className="font-mono text-[11px] text-zinc-400">
+                            {formatDateTime(h.shiftStartedAt)} →{" "}
+                            {formatDateTime(h.shiftEndedAt)}
+                          </span>
+                        </div>
+
+                        <div className="flex flex-wrap gap-4 text-xs text-zinc-300 tabular-nums">
+                          <span>Expected Cash: ₹{h.expectedCash.toFixed(2)}</span>
+                          {h.countedCash == null ? (
+                            <span className="text-zinc-400">
+                              Counted: Skipped
+                            </span>
+                          ) : (
+                            <span className="font-semibold text-white">
+                              Counted: ₹{h.countedCash.toFixed(2)}
+                            </span>
+                          )}
+                          <span className="text-sky-300">
+                            UPI: ₹{h.upiTotal.toFixed(2)}
+                          </span>
+                          <span className="text-zinc-400">
+                            Cancelled: {h.cancelledCount}
+                          </span>
+                        </div>
+
+                        {h.notes && (
+                          <p className="text-xs italic text-zinc-300">
+                            Note: {h.notes}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      </div>
+
+      {/* Owner-Only Add / Edit / Remove Table Modal */}
+      {tableModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
+          <form
+            onSubmit={handleSaveTable}
+            className="liquid-glass w-full max-w-sm space-y-4 rounded-[2rem] p-6 animate-fade-up"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold">
+                {editingTable ? "Edit or Remove Table" : "Add New Table"}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setTableModalOpen(false)}
+                className="liquid-pill rounded-full p-1.5 text-zinc-400 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <label className="block space-y-1 text-xs">
+                <span className="text-zinc-400">Table Name</span>
+                <input
+                  type="text"
+                  required
+                  maxLength={60}
+                  value={formLabel}
+                  onChange={(e) => setFormLabel(e.target.value)}
+                  placeholder="Table 3 — Snooker Pro"
+                  className="liquid-glass-subtle w-full rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-400/60"
+                />
+              </label>
+
+              <label className="block space-y-1 text-xs">
+                <span className="text-zinc-400">Rate per Hour (₹)</span>
+                <input
+                  type="number"
+                  required
+                  min="1"
+                  step="1"
+                  value={formRate}
+                  onChange={(e) => setFormRate(e.target.value)}
+                  className="liquid-glass-subtle w-full rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-400/60"
+                />
+              </label>
+            </div>
+
+            {modalError && (
+              <p className="rounded-xl border border-red-400/30 bg-red-500/15 px-3 py-2 text-xs text-red-200">
+                {modalError}
+              </p>
+            )}
+
+            <div className="flex items-center gap-2 pt-1">
+              {editingTable && (
+                <button
+                  type="button"
+                  disabled={savingTable}
+                  onClick={handleDeleteTable}
+                  className="inline-flex items-center justify-center rounded-xl border border-rose-400/30 bg-rose-500/15 p-2.5 text-rose-300 transition hover:bg-rose-500/25 disabled:opacity-50"
+                  title="Remove Table"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={savingTable}
+                className="glass-shimmer flex flex-1 items-center justify-center gap-2 rounded-xl border border-emerald-300/40 bg-gradient-to-r from-emerald-500 to-teal-400 py-2.5 text-sm font-bold text-emerald-950 disabled:opacity-50"
+              >
+                {savingTable && <Loader2 className="h-4 w-4 animate-spin" />}
+                {editingTable ? "Save Changes" : "Create Table"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Owner Flexible Pricing Rules Modal */}
+      {pricingModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+          <form
+            onSubmit={handleSavePricing}
+            className="liquid-glass max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto rounded-[2rem] p-6 animate-fade-up"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-widest text-emerald-300">
+                  Dynamic Club Tariff
+                </p>
+                <h2 className="text-lg font-bold">Flexible Pricing Rules</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPricingModalOpen(false)}
+                className="liquid-pill rounded-full p-1.5 text-zinc-400 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <label className="block space-y-1 text-xs">
+              <span className="text-zinc-400">Apply To</span>
+              <select
+                value={pricingTargetTableId}
+                onChange={(e) => setPricingTargetTableId(e.target.value)}
+                className="liquid-glass-subtle w-full rounded-xl px-3.5 py-2.5 text-sm text-white outline-none [color-scheme:dark]"
+              >
+                <option value="">All Club Tables (Default)</option>
+                {data?.tableBreakdown.map((t) => (
+                  <option key={t.tableId} value={t.tableId}>
+                    {t.label} Only
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block space-y-1 text-xs">
+                <span className="text-zinc-400">Minimum Bill (mins)</span>
+                <input
+                  type="number"
+                  min="0"
+                  max="180"
+                  value={minMinutesInput}
+                  onChange={(e) => setMinMinutesInput(e.target.value)}
+                  className="liquid-glass-subtle w-full rounded-xl px-3 py-2 text-sm text-white outline-none"
+                />
+              </label>
+
+              <label className="block space-y-1 text-xs">
+                <span className="text-zinc-400">Extra Player (₹/hr &gt;2P)</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="5"
+                  value={extraPlayerInput}
+                  onChange={(e) => setExtraPlayerInput(e.target.value)}
+                  className="liquid-glass-subtle w-full rounded-xl px-3 py-2 text-sm text-white outline-none"
+                />
+              </label>
+            </div>
+
+            <div className="liquid-glass-subtle space-y-3 rounded-2xl p-3.5">
+              <p className="text-xs font-semibold text-amber-200">
+                Peak Hours Override (Optional)
+              </p>
+              <label className="block space-y-1 text-xs">
+                <span className="text-zinc-400">
+                  Peak Hourly Rate (₹/hr — leave blank to disable)
+                </span>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={peakRateInput}
+                  onChange={(e) => setPeakRateInput(e.target.value)}
+                  placeholder="e.g. 180"
+                  className="liquid-glass-subtle w-full rounded-xl px-3 py-2 text-sm text-white outline-none"
+                />
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block space-y-1 text-xs">
+                  <span className="text-zinc-400">Peak Start (0–23h)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="23"
+                    value={peakStartInput}
+                    onChange={(e) => setPeakStartInput(e.target.value)}
+                    className="liquid-glass-subtle w-full rounded-xl px-3 py-2 text-sm text-white outline-none"
+                  />
+                </label>
+                <label className="block space-y-1 text-xs">
+                  <span className="text-zinc-400">Peak End (0–23h)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="23"
+                    value={peakEndInput}
+                    onChange={(e) => setPeakEndInput(e.target.value)}
+                    className="liquid-glass-subtle w-full rounded-xl px-3 py-2 text-sm text-white outline-none"
+                  />
+                </label>
+              </div>
+            </div>
+
+            {pricingError && (
+              <p className="rounded-xl border border-red-400/30 bg-red-500/15 px-3 py-2 text-xs text-red-200">
+                {pricingError}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={pricingSaving}
+              className="glass-shimmer flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-300/40 bg-gradient-to-r from-emerald-500 to-teal-400 py-2.5 text-sm font-bold text-emerald-950 disabled:opacity-50"
+            >
+              {pricingSaving && <Loader2 className="h-4 w-4 animate-spin" />}
+              Save Pricing Rules
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Owner Subscription & Club PINs Modal */}
+      {planModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+          <div className="liquid-glass max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto rounded-[2rem] border-amber-400/30 p-6 animate-fade-up">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-widest text-amber-300">
+                  Framely SaaS Subscription
+                </p>
+                <h2 className="text-lg font-bold">Club Plan & PIN Security</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPlanModalOpen(false)}
+                className="liquid-pill rounded-full p-1.5 text-zinc-400 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {sub && (
+              <div className="liquid-glass-subtle space-y-2 rounded-2xl p-4 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-zinc-400">Current Status</span>
+                  <span className="font-bold uppercase text-amber-300">
+                    {sub.planStatus}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-zinc-400">Trial Ends</span>
+                  <span className="font-mono text-zinc-200">
+                    {formatDateTime(sub.trialEndsAt)} ({sub.daysLeft} days left)
+                  </span>
+                </div>
+                <div className="flex gap-2 pt-2">
+                  <button
+                    type="button"
+                    disabled={planSaving}
+                    onClick={() =>
+                      void handleUpdatePlanOrPins({
+                        planStatus: "trial",
+                        extendTrialDays: 7,
+                      })
+                    }
+                    className="liquid-pill flex-1 rounded-xl py-2 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/15"
+                  >
+                    +7 Days Trial
+                  </button>
+                  <button
+                    type="button"
+                    disabled={planSaving}
+                    onClick={() =>
+                      void handleUpdatePlanOrPins({ planStatus: "active" })
+                    }
+                    className="flex-1 rounded-xl border border-emerald-300/40 bg-emerald-500/25 py-2 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/35"
+                  >
+                    Activate Pro Plan
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="liquid-glass-subtle space-y-3 rounded-2xl p-4">
+              <p className="text-xs font-semibold text-zinc-200">
+                Update Club 4-Digit PINs (Optional)
+              </p>
+              <div className="grid grid-cols-2 gap-2.5">
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={newWorkerPin}
+                  onChange={(e) =>
+                    setNewWorkerPin(
+                      e.target.value.replace(/\D/g, "").slice(0, 4)
+                    )
+                  }
+                  placeholder="New Staff PIN"
+                  className="liquid-glass-subtle rounded-xl px-3 py-2 text-center font-mono text-sm text-white outline-none"
+                />
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={newOwnerPin}
+                  onChange={(e) =>
+                    setNewOwnerPin(
+                      e.target.value.replace(/\D/g, "").slice(0, 4)
+                    )
+                  }
+                  placeholder="New Owner PIN"
+                  className="liquid-glass-subtle rounded-xl px-3 py-2 text-center font-mono text-sm text-white outline-none"
+                />
+              </div>
+              <button
+                type="button"
+                disabled={
+                  planSaving || (!newWorkerPin && !newOwnerPin)
+                }
+                onClick={() =>
+                  void handleUpdatePlanOrPins({
+                    ...(newWorkerPin.length === 4
+                      ? { workerPin: newWorkerPin }
+                      : {}),
+                    ...(newOwnerPin.length === 4
+                      ? { ownerPin: newOwnerPin }
+                      : {}),
+                  })
+                }
+                className="w-full rounded-xl border border-amber-300/35 bg-amber-500/20 py-2 text-xs font-bold text-amber-200 disabled:opacity-40"
+              >
+                Save New PINs
+              </button>
+            </div>
+
+            {planNotice && (
+              <p className="rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-3 py-2 text-xs text-emerald-200">
+                {planNotice}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Owner UPI & Fixed-Amount Payment QR Settings Modal */}
+      {upiModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+          <form
+            onSubmit={handleSaveUpi}
+            className="liquid-glass max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto rounded-[2rem] border-amber-400/30 p-6 animate-fade-up"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-widest text-amber-300">
+                  Fixed-Amount Checkout
+                </p>
+                <h2 className="text-lg font-bold">Owner UPI & Payment QR</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setUpiModalOpen(false)}
+                className="liquid-pill rounded-full p-1.5 text-zinc-400 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <p className="text-xs leading-relaxed text-zinc-300">
+              Your UPI ID generates an amount-locked QR code for each player at checkout so only the exact bill amount can be paid—not less, not more.
+            </p>
+
+            <div className="liquid-glass-subtle space-y-2 rounded-2xl p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-zinc-200">
+                  Import from your existing QR (optional)
+                </span>
+                <label className="liquid-pill inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/15">
+                  <Upload className="h-3 w-3" />
+                  Upload QR
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleQrImageUpload}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+              <input
+                type="text"
+                value={upiPasteInput}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setUpiPasteInput(val);
+                  const parsed = parseUpiUri(val);
+                  if (parsed.upiId) {
+                    setUpiIdInput(parsed.upiId);
+                    if (parsed.payeeName) setUpiClubName(parsed.payeeName);
+                    setUpiNotice(`Extracted UPI ID: ${parsed.upiId}`);
+                    setUpiError("");
+                  }
+                }}
+                placeholder="Or paste your upi://pay?pa=... link here"
+                className="w-full rounded-xl bg-black/25 px-3 py-2 font-mono text-[11px] text-zinc-200 placeholder:text-zinc-500 outline-none"
+              />
+            </div>
+
+            <div className="space-y-3">
+              <label className="block space-y-1 text-xs">
+                <span className="text-zinc-400">Club / Payee Name</span>
+                <input
+                  type="text"
+                  required
+                  maxLength={80}
+                  value={upiClubName}
+                  onChange={(e) => setUpiClubName(e.target.value)}
+                  placeholder="Royal Snooker Club"
+                  className="liquid-glass-subtle w-full rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-amber-400/60"
+                />
+              </label>
+
+              <label className="block space-y-1 text-xs">
+                <span className="text-zinc-400">Owner UPI ID</span>
+                <input
+                  type="text"
+                  required
+                  value={upiIdInput}
+                  onChange={(e) => setUpiIdInput(e.target.value)}
+                  placeholder="yourname@okaxis or 9876543210@ybl"
+                  className="liquid-glass-subtle w-full rounded-xl px-3.5 py-2.5 font-mono text-sm text-white outline-none focus:border-amber-400/60"
+                />
+              </label>
+            </div>
+
+            {isValidUpiId(upiIdInput) && (
+              <div className="liquid-glass-subtle flex items-center gap-3.5 rounded-2xl p-3">
+                <div className="shrink-0 rounded-xl bg-white p-2">
+                  <QRCodeSVG
+                    value={buildLockedUpiLink({
+                      upiId: upiIdInput,
+                      payeeName: upiClubName || "Snooker Club",
+                      amount: 140,
+                      note: "Sample Exact Bill",
+                    })}
+                    size={76}
+                  />
+                </div>
+                <div className="min-w-0 space-y-0.5 text-[11px]">
+                  <p className="font-semibold text-emerald-300">
+                    Live Locked-Amount QR Preview
+                  </p>
+                  <p className="truncate font-mono text-zinc-300">
+                    {upiIdInput.trim()}
+                  </p>
+                  <p className="text-zinc-400">
+                    Sample ₹140.00 fixed (`am` + `mam` locked)
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {upiNotice && (
+              <p className="rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-3 py-2 text-xs text-emerald-200">
+                {upiNotice}
+              </p>
+            )}
+            {upiError && (
+              <p className="rounded-xl border border-red-400/30 bg-red-500/15 px-3 py-2 text-xs text-red-200">
+                {upiError}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={upiSaving}
+              className="glass-shimmer flex w-full items-center justify-center gap-2 rounded-xl border border-amber-300/40 bg-gradient-to-r from-amber-400 to-orange-400 py-2.5 text-sm font-bold text-zinc-950 disabled:opacity-50"
+            >
+              {upiSaving && <Loader2 className="h-4 w-4 animate-spin" />}
+              Save Payment QR & UPI ID
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Owner Rename Club Modal */}
+      {clubNameModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+          <form
+            onSubmit={handleSaveClubName}
+            className="liquid-glass w-full max-w-sm space-y-4 rounded-[2rem] border-amber-400/30 p-6 animate-fade-up"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-widest text-amber-300">
+                  Club Identity
+                </p>
+                <h2 className="text-lg font-bold">Change Club Name</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setClubNameModalOpen(false)}
+                className="liquid-pill rounded-full p-1.5 text-zinc-400 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <label className="block space-y-1 text-xs">
+              <span className="text-zinc-400">Club Name</span>
+              <input
+                type="text"
+                required
+                maxLength={80}
+                value={clubNameInput}
+                onChange={(e) => setClubNameInput(e.target.value)}
+                placeholder="Royal Cue Lounge"
+                className="liquid-glass-subtle w-full rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-amber-400/60"
+              />
+            </label>
+
+            {clubNameError && (
+              <p className="rounded-xl border border-red-400/30 bg-red-500/15 px-3 py-2 text-xs text-red-200">
+                {clubNameError}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={clubNameSaving}
+              className="glass-shimmer flex w-full items-center justify-center gap-2 rounded-xl border border-amber-300/40 bg-gradient-to-r from-amber-400 to-orange-400 py-2.5 text-sm font-bold text-zinc-950 disabled:opacity-50"
+            >
+              {clubNameSaving && <Loader2 className="h-4 w-4 animate-spin" />}
+              Save Club Name
+            </button>
+          </form>
+        </div>
+      )}
+    </main>
+  );
+}
