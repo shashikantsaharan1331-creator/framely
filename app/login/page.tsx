@@ -148,11 +148,11 @@ export default function ClubLoginPage() {
       <div className="w-full max-w-md space-y-5 animate-fade-up">
         <div className="flex items-center justify-between gap-2">
           <Link
-            href="/console"
+            href="/"
             className="liquid-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-zinc-200 hover:bg-white/10"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Console Hub
+            Home
           </Link>
           {allowPublicSignup && (
             <Link
