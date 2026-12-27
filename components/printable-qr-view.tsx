@@ -196,23 +196,23 @@ export function PrintableQrView({ clubKey }: { clubKey?: string }) {
   }
 
   return (
-    <main className="snooker-baize-bg min-h-screen px-4 py-6 text-white sm:px-6">
-      <div className="mx-auto max-w-5xl space-y-6">
-        <header className="no-print liquid-glass space-y-4 rounded-3xl p-5 animate-fade-up">
+    <main className="snooker-baize-bg min-h-screen overflow-x-hidden px-4 py-6 text-white sm:px-6">
+      <div className="mx-auto w-full max-w-5xl space-y-6">
+        <header className="no-print liquid-glass w-full min-w-0 space-y-4 rounded-3xl p-4 sm:p-5 animate-fade-up">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 items-center gap-3">
               <Link
                 href={backHref}
-                className="liquid-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:bg-white/10"
+                className="liquid-pill inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:bg-white/10"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Back to Staff
               </Link>
-              <div>
+              <div className="min-w-0">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-300">
                   Multi-Table QR Setup
                 </p>
-                <h1 className="text-xl font-bold tracking-tight">
+                <h1 className="truncate text-lg font-bold tracking-tight sm:text-xl">
                   Printable Table QR Standees
                 </h1>
               </div>
@@ -220,7 +220,7 @@ export function PrintableQrView({ clubKey }: { clubKey?: string }) {
 
             <button
               onClick={() => window.print()}
-              className="glass-shimmer inline-flex items-center gap-2 rounded-xl border border-emerald-300/40 bg-gradient-to-r from-emerald-500 to-teal-400 px-4 py-2.5 text-sm font-bold text-emerald-950 shadow-lg shadow-emerald-950/40 transition active:scale-[0.98]"
+              className="glass-shimmer inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-300/40 bg-gradient-to-r from-emerald-500 to-teal-400 px-4 py-2.5 text-sm font-bold text-emerald-950 shadow-lg shadow-emerald-950/40 transition active:scale-[0.98] sm:w-auto"
             >
               <Printer className="h-4 w-4" />
               Print All QR Cards
@@ -228,15 +228,15 @@ export function PrintableQrView({ clubKey }: { clubKey?: string }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <label className="liquid-glass-subtle flex flex-1 min-w-[240px] items-center gap-2 rounded-xl px-3 py-2 text-xs">
+            <label className="liquid-glass-subtle flex w-full min-w-0 flex-1 items-center gap-2 rounded-xl px-3 py-2 text-xs">
               <Globe className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-              <span className="text-zinc-400">QR Base URL:</span>
+              <span className="shrink-0 text-zinc-400">QR Base URL:</span>
               <input
                 type="url"
                 value={baseUrl}
                 onChange={(e) => setBaseUrl(e.target.value)}
                 placeholder="http://192.168.1.33:3000"
-                className="w-full bg-transparent font-mono text-xs text-white outline-none"
+                className="min-w-0 w-full flex-1 bg-transparent font-mono text-xs text-white outline-none"
               />
             </label>
             {(baseUrl.includes("localhost") || baseUrl.includes("127.0.0.1")) && (
@@ -267,13 +267,13 @@ export function PrintableQrView({ clubKey }: { clubKey?: string }) {
             return (
               <article
                 key={t.id}
-                className="print-card liquid-glass flex flex-col items-center justify-between rounded-[2rem] p-6 text-center"
+                className="print-card liquid-glass mx-auto flex w-full min-w-0 max-w-sm flex-col items-center justify-between overflow-hidden rounded-[2rem] p-6 text-center sm:max-w-none"
               >
-                <div className="space-y-1">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-400 print:text-emerald-700">
+                <div className="w-full min-w-0 space-y-1">
+                  <p className="truncate text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-400 print:text-emerald-700">
                     {clubName}
                   </p>
-                  <h2 className="text-2xl font-extrabold tracking-tight">
+                  <h2 className="font-luxury text-2xl font-semibold tracking-tight">
                     {t.label}
                   </h2>
                   <p className="text-xs font-medium text-zinc-400 print:text-zinc-600">
@@ -281,15 +281,15 @@ export function PrintableQrView({ clubKey }: { clubKey?: string }) {
                   </p>
                 </div>
 
-                <div className="my-5 rounded-2xl border border-zinc-200 bg-white p-3.5 shadow-lg print:shadow-none">
+                <div className="my-5 flex items-center justify-center rounded-2xl border border-zinc-200 bg-white p-3.5 shadow-lg print:shadow-none">
                   <QRCodeSVG value={tableUrl} size={184} level="M" />
                 </div>
 
-                <div className="w-full space-y-2.5">
+                <div className="w-full min-w-0 space-y-2.5">
                   <p className="text-xs font-semibold text-zinc-200 print:text-zinc-800">
                     Scan with Phone Camera to Start Timer & Pay
                   </p>
-                  <p className="truncate rounded-lg bg-black/25 px-2.5 py-1.5 font-mono text-[10px] text-zinc-400 print:bg-zinc-100 print:text-zinc-600">
+                  <p className="max-w-full truncate rounded-lg bg-black/25 px-2.5 py-1.5 font-mono text-[10px] text-zinc-400 print:bg-zinc-100 print:text-zinc-600">
                     {tableUrl}
                   </p>
 
