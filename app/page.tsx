@@ -35,12 +35,12 @@ export default function HomePage() {
           </div>
 
           <div className="flex items-center gap-2">
-            <a
-              href="#demo"
+            <Link
+              href="/demo"
               className="hidden sm:inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold text-zinc-300 transition hover:bg-white/10 hover:text-white"
             >
               Demo
-            </a>
+            </Link>
             <a
               href="#pricing"
               className="hidden sm:inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold text-zinc-300 transition hover:bg-white/10 hover:text-white"
@@ -91,12 +91,12 @@ export default function HomePage() {
                 <ArrowRight className="h-4 w-4" />
               </a>
 
-              <a
-                href="#demo"
+              <Link
+                href="/demo"
                 className="liquid-glass inline-flex items-center justify-center gap-2 rounded-2xl border-emerald-400/35 bg-emerald-500/15 px-6 py-4 text-sm font-semibold text-emerald-100 transition hover:bg-emerald-500/25 active:scale-[0.985]"
               >
                 Watch 45s Phone Demo →
-              </a>
+              </Link>
 
               <Link
                 href="/login"

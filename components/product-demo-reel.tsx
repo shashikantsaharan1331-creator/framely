@@ -18,6 +18,9 @@ import {
   Volume2,
   Wifi,
 } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { fetchJson } from "@/lib/fetch-json";
 import { toWhatsAppDigits } from "@/lib/player-info";
 
 type DemoChapter = {
@@ -91,15 +94,33 @@ function formatDemoTime(sec: number) {
 }
 
 export function ProductDemoReel({
-  supportWhatsapp,
-  supportEmail,
+  supportWhatsapp = null,
+  supportEmail = null,
 }: {
-  supportWhatsapp: string | null;
-  supportEmail: string | null;
+  supportWhatsapp?: string | null;
+  supportEmail?: string | null;
 }) {
   const [playing, setPlaying] = useState(true);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [splitPlayers, setSplitPlayers] = useState(2);
+  const [fetchedWhatsapp, setFetchedWhatsapp] = useState<string | null>(null);
+  const [fetchedEmail, setFetchedEmail] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (supportWhatsapp || supportEmail) return;
+    let cancelled = false;
+    void fetchJson<{
+      supportWhatsapp?: string | null;
+      supportEmail?: string | null;
+    }>("/api/auth/login", { cache: "no-store" }).then(({ ok, data }) => {
+      if (cancelled || !ok) return;
+      if (data.supportWhatsapp) setFetchedWhatsapp(data.supportWhatsapp);
+      if (data.supportEmail) setFetchedEmail(data.supportEmail);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [supportWhatsapp, supportEmail]);
 
   useEffect(() => {
     if (!playing) return;
@@ -117,8 +138,10 @@ export function ProductDemoReel({
   const overallPct = Math.min(100, (elapsedSec / TOTAL_DEMO_SECONDS) * 100);
   const liveFrameSeconds = 4368 + Math.floor(elapsedSec * 4);
   const liveAmount = Number(((liveFrameSeconds / 3600) * 150).toFixed(2));
-  const whatsappDigits = supportWhatsapp
-    ? toWhatsAppDigits(supportWhatsapp)
+  const effectiveWhatsapp = supportWhatsapp ?? fetchedWhatsapp;
+  const effectiveEmail = supportEmail ?? fetchedEmail;
+  const whatsappDigits = effectiveWhatsapp
+    ? toWhatsAppDigits(effectiveWhatsapp)
     : "";
   const demoWhatsappHref = whatsappDigits
     ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
@@ -301,11 +324,11 @@ export function ProductDemoReel({
               ) : (
                 <a
                   href={
-                    supportEmail
-                      ? `mailto:${supportEmail}?subject=${encodeURIComponent(
+                    effectiveEmail
+                      ? `mailto:${effectiveEmail}?subject=${encodeURIComponent(
                           "Framely Live Snooker Club Demo"
                         )}`
-                      : "#register"
+                      : "/#register"
                   }
                   className="glass-shimmer inline-flex items-center justify-center gap-2 rounded-2xl border border-emerald-300/45 bg-gradient-to-r from-emerald-500 to-teal-400 px-5 py-3 text-xs font-bold text-emerald-950 shadow-lg shadow-emerald-950/40 transition hover:brightness-105 active:scale-95"
                 >
@@ -314,13 +337,20 @@ export function ProductDemoReel({
                 </a>
               )}
 
-              <a
-                href="#pricing"
+              <Link
+                href="/#pricing"
                 className="liquid-pill inline-flex items-center justify-center gap-1.5 rounded-2xl px-4 py-3 text-xs font-semibold text-[#f3d59b] transition hover:bg-white/10"
               >
                 <Crown className="h-3.5 w-3.5 text-[#d4af37]" />
                 See Plans (From ₹399/mo)
-              </a>
+              </Link>
+              <Link
+                href="/#register"
+                className="liquid-pill inline-flex items-center justify-center gap-1.5 rounded-2xl px-4 py-3 text-xs font-semibold text-zinc-300 transition hover:text-white"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Back to Home
+              </Link>
             </div>
           </div>
 
@@ -332,12 +362,12 @@ export function ProductDemoReel({
               aria-hidden="true"
             />
 
-            {/* Floating callout badges around phone on larger screens */}
-            <div className="pointer-events-none absolute left-0 top-10 hidden sm:flex items-center gap-2 rounded-2xl border border-emerald-400/35 bg-zinc-950/80 px-3 py-2 text-[11px] font-semibold text-emerald-200 shadow-xl backdrop-blur-md animate-phone-float">
+            {/* Floating callout badges around phone on wide desktop only (never overlaps phone) */}
+            <div className="pointer-events-none absolute -left-2 top-8 z-20 hidden xl:flex items-center gap-2 rounded-2xl border border-emerald-400/35 bg-zinc-950/90 px-3 py-2 text-[11px] font-semibold text-emerald-200 shadow-xl backdrop-blur-md animate-phone-float">
               <Sparkles className="h-3.5 w-3.5 text-emerald-300" />
               iPhone &amp; Android Ready
             </div>
-            <div className="pointer-events-none absolute bottom-16 right-0 hidden sm:flex items-center gap-2 rounded-2xl border border-[#f3d59b]/35 bg-zinc-950/80 px-3 py-2 text-[11px] font-semibold text-[#f8e6bd] shadow-xl backdrop-blur-md animate-orb-reverse">
+            <div className="pointer-events-none absolute -right-2 bottom-20 z-20 hidden xl:flex items-center gap-2 rounded-2xl border border-[#f3d59b]/35 bg-zinc-950/90 px-3 py-2 text-[11px] font-semibold text-[#f8e6bd] shadow-xl backdrop-blur-md animate-orb-reverse">
               <Lock className="h-3.5 w-3.5 text-[#d4af37]" />
               Exact-Rupee UPI Lock
             </div>

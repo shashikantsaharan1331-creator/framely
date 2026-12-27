@@ -24,7 +24,6 @@ import {
 } from "lucide-react";
 import { fetchJson } from "@/lib/fetch-json";
 import { toWhatsAppDigits } from "@/lib/player-info";
-import { ProductDemoReel } from "@/components/product-demo-reel";
 
 const FEATURES = [
   {
@@ -143,7 +142,6 @@ export function HomeShowcase() {
   const [allowPublicSignup, setAllowPublicSignup] = useState(true);
   const [requiresInviteCode, setRequiresInviteCode] = useState(false);
   const [supportWhatsapp, setSupportWhatsapp] = useState<string | null>(null);
-  const [supportEmail, setSupportEmail] = useState<string | null>(null);
   const [billingCycle, setBillingCycle] = useState<"monthly" | "annual">("annual");
   const [selectedPlan, setSelectedPlan] = useState<"starter" | "pro">("pro");
 
@@ -192,9 +190,6 @@ export function HomeShowcase() {
       }
       if (data.supportWhatsapp !== undefined) {
         setSupportWhatsapp(data.supportWhatsapp);
-      }
-      if (data.supportEmail !== undefined) {
-        setSupportEmail(data.supportEmail);
       }
     });
     return () => {
@@ -333,14 +328,6 @@ export function HomeShowcase() {
 
   return (
     <>
-      {/* 45-Second Interactive Animated Phone Screen Product Demo */}
-      <RevealBlock>
-        <ProductDemoReel
-          supportWhatsapp={supportWhatsapp}
-          supportEmail={supportEmail}
-        />
-      </RevealBlock>
-
       {/* Feature Grid with Scroll-Triggered Stagger */}
       <section className="space-y-8">
         <RevealBlock className="flex flex-wrap items-end justify-between gap-4 px-1">
