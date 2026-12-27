@@ -19,7 +19,7 @@ import {
   Wifi,
 } from "lucide-react";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { fetchJson } from "@/lib/fetch-json";
 import { toWhatsAppDigits } from "@/lib/player-info";
 
@@ -328,7 +328,7 @@ export function ProductDemoReel({
                       ? `mailto:${effectiveEmail}?subject=${encodeURIComponent(
                           "Framely Live Snooker Club Demo"
                         )}`
-                      : "/#register"
+                      : "/signup"
                   }
                   className="glass-shimmer inline-flex items-center justify-center gap-2 rounded-2xl border border-emerald-300/45 bg-gradient-to-r from-emerald-500 to-teal-400 px-5 py-3 text-xs font-bold text-emerald-950 shadow-lg shadow-emerald-950/40 transition hover:brightness-105 active:scale-95"
                 >
@@ -338,18 +338,18 @@ export function ProductDemoReel({
               )}
 
               <Link
-                href="/#pricing"
+                href="/pricing"
                 className="liquid-pill inline-flex items-center justify-center gap-1.5 rounded-2xl px-4 py-3 text-xs font-semibold text-[#f3d59b] transition hover:bg-white/10"
               >
                 <Crown className="h-3.5 w-3.5 text-[#d4af37]" />
                 See Plans (From ₹399/mo)
               </Link>
               <Link
-                href="/#register"
+                href="/signup"
                 className="liquid-pill inline-flex items-center justify-center gap-1.5 rounded-2xl px-4 py-3 text-xs font-semibold text-zinc-300 transition hover:text-white"
               >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                Back to Home
+                <ArrowRight className="h-3.5 w-3.5" />
+                Start Free Trial
               </Link>
             </div>
           </div>

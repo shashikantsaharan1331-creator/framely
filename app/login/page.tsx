@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft,
   ArrowRight,
   Crown,
   KeyRound,
@@ -14,6 +13,7 @@ import {
   Users,
 } from "lucide-react";
 import { fetchJson } from "@/lib/fetch-json";
+import { MarketingShell } from "@/components/marketing-shell";
 
 type OwnerLoginClub = {
   id: string;
@@ -147,25 +147,18 @@ export default function ClubLoginPage() {
   }
 
   return (
-    <main className="snooker-baize-bg relative flex min-h-screen items-center justify-center overflow-hidden px-5 py-12 text-white sm:px-8">
-      <div className="w-full max-w-md space-y-6 animate-fade-up">
-        <div className="flex items-center justify-between gap-2">
-          <Link
-            href="/"
-            className="liquid-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-zinc-200 hover:bg-white/10"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Home
-          </Link>
-          {allowPublicSignup && (
+    <MarketingShell contentClassName="flex items-center justify-center py-2">
+      <div className="w-full max-w-md space-y-4 animate-fade-up">
+        {allowPublicSignup && (
+          <div className="flex justify-end">
             <Link
               href="/signup"
               className="brass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-[#f8e6bd] hover:brightness-110"
             >
               Launch New Club →
             </Link>
-          )}
-        </div>
+          </div>
+        )}
 
         {ownedClubs ? (
           <section className="luxury-vault space-y-4 rounded-[2rem] p-6">
@@ -384,6 +377,6 @@ export default function ClubLoginPage() {
           </section>
         )}
       </div>
-    </main>
+    </MarketingShell>
   );
 }
