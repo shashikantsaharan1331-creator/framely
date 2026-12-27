@@ -26,6 +26,7 @@ import {
   MessageCircle,
   Tv,
   ClipboardCheck,
+  ArrowUpRight,
 } from "lucide-react";
 import { fetchJson } from "@/lib/fetch-json";
 import { calculateHourlyBill, type PricingRules } from "@/lib/billing";
@@ -582,12 +583,24 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
             {staffLocked ? "Unlock with Owner PIN" : "Unlock Dashboard"}
           </button>
 
-          <p className="text-center text-[11px] text-zinc-400">
-            Wrong club or need owner login?{" "}
-            <Link href="/login" className="font-semibold text-emerald-300 hover:underline">
-              Club Portal (/login) →
-            </Link>
-          </p>
+          <div className="space-y-2 border-t border-white/10 pt-4 text-center text-[11px] text-zinc-400">
+            <p>
+              Wrong club or need portal login?{" "}
+              <Link href="/login" className="font-semibold text-emerald-300 hover:underline">
+                Club Portal (/login) →
+              </Link>
+            </p>
+            <div className="pt-1">
+              <Link
+                href={clubKey ? `/c/${clubKey}/owner` : "/owner"}
+                className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-500/10 px-3.5 py-1.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/20"
+              >
+                <ShieldCheck className="h-3.5 w-3.5 text-amber-300" />
+                Go to Owner Vault
+                <ArrowUpRight className="h-3.5 w-3.5 text-amber-300/80" />
+              </Link>
+            </div>
+          </div>
         </form>
       </main>
     );
@@ -668,8 +681,25 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
   const tvHref = navSlug ? `/c/${navSlug}/tv` : "/tv";
 
   return (
-    <main className="snooker-baize-bg relative min-h-screen overflow-hidden px-5 py-8 text-white sm:px-8 sm:py-10">
-      <div className="relative mx-auto max-w-6xl space-y-8 animate-fade-up">
+    <main className="snooker-baize-bg relative min-h-screen overflow-hidden px-5 py-6 text-white sm:px-8 sm:py-8">
+      <div className="relative mx-auto max-w-6xl space-y-6 animate-fade-up">
+        {/* Dedicated top utility strip — keeps Owner Vault easy to spot yet well clear of Staff buttons */}
+        <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+          <span className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.18em] text-zinc-400">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            Counter Staff Mode
+          </span>
+
+          <Link
+            href={ownerHref}
+            className="inline-flex items-center gap-2 rounded-full border border-amber-400/40 bg-amber-500/15 px-4 py-2 text-xs font-semibold text-amber-200 shadow-lg shadow-black/25 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-300/60 hover:bg-amber-500/25 active:scale-95"
+          >
+            <ShieldCheck className="h-3.5 w-3.5 text-amber-300" />
+            Owner Vault
+            <ArrowUpRight className="h-3.5 w-3.5 text-amber-300/80" />
+          </Link>
+        </div>
+
         <header className="liquid-glass flex flex-wrap items-center justify-between gap-4 rounded-3xl px-6 py-4">
           <div className="flex items-center gap-3">
             <span className="relative flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-gradient-to-br from-emerald-400 via-emerald-600 to-emerald-950 shadow-md">
@@ -717,14 +747,6 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
             >
               <Printer className="h-3.5 w-3.5 text-emerald-300" />
               Print QRs
-            </Link>
-
-            <Link
-              href={ownerHref}
-              className="liquid-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/15 active:scale-95"
-            >
-              <ShieldCheck className="h-3.5 w-3.5 text-amber-300" />
-              Owner
             </Link>
 
             <button
