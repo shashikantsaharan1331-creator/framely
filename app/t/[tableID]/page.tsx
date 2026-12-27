@@ -591,7 +591,7 @@ function PlayerTablePageInner() {
             {isRunning && !isPaused && (
               <div className="pointer-events-none absolute inset-0 mx-auto h-24 w-60 rounded-full bg-emerald-400/20 blur-2xl animate-baize-pulse" />
             )}
-            <p className="relative font-mono text-[3.5rem] font-bold leading-none tracking-tight text-[#fffdf7] tabular-nums drop-shadow-[0_4px_18px_rgba(0,0,0,0.65)] sm:text-[3.9rem]">
+            <p className="font-timer relative text-[3.4rem] font-light leading-none tracking-[0.04em] text-[#fffdf7] tabular-nums drop-shadow-[0_4px_18px_rgba(0,0,0,0.55)] sm:text-[3.85rem]">
               {hh}:{mm}:{ss}
             </p>
           </div>
@@ -628,8 +628,17 @@ function PlayerTablePageInner() {
                 ? "Current Frame Charge"
                 : "Hourly Tariff"}
             </span>
-            <p className="font-luxury mt-1 bg-gradient-to-b from-[#fffdf7] via-[#f8e6bd] to-[#d4af37] bg-clip-text text-[2.65rem] font-semibold leading-tight tracking-wide text-transparent tabular-nums">
-              {session ? `₹${liveAmount.toFixed(2)}` : `₹${rate.toFixed(2)}/hr`}
+            <p className="font-timer mt-1.5 bg-gradient-to-b from-[#fffdf7] via-[#f8e6bd] to-[#d4af37] bg-clip-text text-[2.45rem] font-medium leading-tight tracking-tight text-transparent tabular-nums">
+              {session ? (
+                <>₹{liveAmount.toFixed(2)}</>
+              ) : (
+                <>
+                  ₹{rate.toFixed(2)}
+                  <span className="ml-0.5 text-xl font-light text-[#f3d59b]/80">
+                    /hr
+                  </span>
+                </>
+              )}
             </p>
             {session?.player_name && (
               <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">

@@ -110,7 +110,14 @@ body {
 
 /* Luxury Club Typography & Brass Accents */
 .font-luxury {
-  font-family: "Didot", "Bodoni 72", "Cormorant Garamond", Georgia, serif;
+  font-family: var(--font-luxury), "Cormorant Garamond", Georgia, serif;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+.font-timer {
+  font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 
 .luxury-vault {

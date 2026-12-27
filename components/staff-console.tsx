@@ -965,7 +965,7 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
                     <div className="flex items-baseline justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <Clock className="h-4 w-4 text-zinc-500" />
-                        <span className="font-mono text-2xl font-bold tracking-tight tabular-nums">
+                        <span className="font-timer text-2xl font-normal tracking-[0.03em] tabular-nums">
                           {session ? formatElapsed(elapsedSec) : "00:00:00"}
                         </span>
                       </div>

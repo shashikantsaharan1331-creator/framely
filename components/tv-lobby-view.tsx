@@ -190,7 +190,7 @@ export function TvLobbyView({ clubKey }: { clubKey?: string }) {
                   </div>
 
                   <div className="my-5 flex items-baseline justify-between">
-                    <span className="flex items-center gap-2 font-mono text-4xl font-bold tracking-tight tabular-nums">
+                    <span className="font-timer flex items-center gap-2 text-4xl font-light tracking-[0.03em] tabular-nums">
                       <Clock className="h-6 w-6 text-zinc-500" />
                       {s
                         ? formatHMS(
@@ -202,7 +202,7 @@ export function TvLobbyView({ clubKey }: { clubKey?: string }) {
                         : "00:00:00"}
                     </span>
                     {s && (
-                      <span className="font-mono text-2xl font-bold text-[#f3d59b] tabular-nums">
+                      <span className="font-timer text-2xl font-medium text-[#f3d59b] tabular-nums">
                         ₹{s.live_amount.toFixed(0)}
                       </span>
                     )}
