@@ -35,6 +35,7 @@ export function PrintableQrView({ clubKey }: { clubKey?: string }) {
   const [lanOrigin, setLanOrigin] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [unlocking, setUnlocking] = useState(false);
+  const [restoring, setRestoring] = useState(true);
 
   const loadTables = useCallback(
     async (activePin: string): Promise<boolean> => {
@@ -99,11 +100,16 @@ export function PrintableQrView({ clubKey }: { clubKey?: string }) {
     const init = setTimeout(() => {
       setBaseUrl(window.location.origin);
       const saved = sessionStorage.getItem(storageKey);
-      if (!saved) return;
+      if (!saved) {
+        setRestoring(false);
+        return;
+      }
       void loadTables(saved).then((verified) => {
-        if (!cancelled && verified) {
+        if (cancelled) return;
+        if (verified) {
           setPin(saved);
         }
+        setRestoring(false);
       });
     }, 0);
     return () => {
@@ -142,6 +148,17 @@ export function PrintableQrView({ clubKey }: { clubKey?: string }) {
   const normalizedBase = baseUrl.trim().replace(/\/+$/, "");
   const backHref = clubKey ? `/c/${clubKey}/staff` : "/staff";
 
+  if (restoring && !pin) {
+    return (
+      <main className="snooker-baize-bg relative flex min-h-screen items-center justify-center overflow-hidden p-6 text-white">
+        <div className="liquid-glass flex items-center gap-3 rounded-2xl px-6 py-4 text-sm text-zinc-200 animate-fade-up">
+          <Loader2 className="h-4 w-4 animate-spin text-emerald-300" />
+          <span>Loading QR Standees…</span>
+        </div>
+      </main>
+    );
+  }
+
   if (!pin) {
     return (
       <main className="snooker-baize-bg relative flex min-h-screen items-center justify-center overflow-hidden p-6 text-white">
@@ -162,6 +179,7 @@ export function PrintableQrView({ clubKey }: { clubKey?: string }) {
             ref={pinInputRef}
             type="password"
             inputMode="numeric"
+            autoComplete="one-time-code"
             pattern="\d{4}"
             maxLength={4}
             value={pinInput}

@@ -87,9 +87,12 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
   const clubStorageKey = "framely_staff_club_default";
   const [clubInput, setClubInput] = useState("");
   const [activeClubKey, setActiveClubKey] = useState(clubKey || "");
+  const activeClubKeyRef = useRef(clubKey || "");
   const [pinInput, setPinInput] = useState("");
   const pinInputRef = useRef<HTMLInputElement>(null);
   const [pin, setPin] = useState<string | null>(null);
+  const [restoring, setRestoring] = useState(true);
+  const skipInitialSyncRef = useRef(false);
   const [staffLocked, setStaffLocked] = useState(false);
   const [authError, setAuthError] = useState("");
   const [actionError, setActionError] = useState("");
@@ -147,7 +150,7 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
   const loadOverview = useCallback(
     async (activePin: string, overrideClub?: string): Promise<boolean> => {
       try {
-        const effectiveClub = (overrideClub ?? activeClubKey).trim();
+        const effectiveClub = (overrideClub ?? activeClubKeyRef.current).trim();
         const q = effectiveClub
           ? `?clubKey=${encodeURIComponent(effectiveClub)}`
           : "";
@@ -194,7 +197,13 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
           return false;
         }
 
-        if (data.club) setClubInfo(data.club);
+        if (data.club) {
+          setClubInfo(data.club);
+          // Ensure Owner Vault stays locked in this tab and QR print route shares Staff PIN
+          sessionStorage.removeItem(`framely_owner_pin_${data.club.slug}`);
+          sessionStorage.removeItem(`framely_owner_token_${data.club.slug}`);
+          sessionStorage.setItem(`framely_staff_pin_${data.club.slug}`, activePin);
+        }
         if (data.subscription) setSubscription(data.subscription);
         setStaffLocked(false);
         setTables(data.tables ?? []);
@@ -219,25 +228,39 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
         return false;
       }
     },
-    [activeClubKey, storageKey]
+    [storageKey]
   );
 
   useEffect(() => {
     let cancelled = false;
     const restore = setTimeout(() => {
+      // Automatically lock Owner Vault in this tab whenever Staff Vault is opened
+      sessionStorage.removeItem("framely_owner_pin_default");
+      sessionStorage.removeItem("framely_owner_token_default");
+      if (clubKey) {
+        sessionStorage.removeItem(`framely_owner_pin_${clubKey}`);
+        sessionStorage.removeItem(`framely_owner_token_${clubKey}`);
+      }
       setNowMs(Date.now());
       setOrigin(window.location.origin);
       const saved = sessionStorage.getItem(storageKey);
       const savedClub = clubKey || sessionStorage.getItem(clubStorageKey) || "";
-      if (!saved || !savedClub) return;
+      if (!saved || !savedClub) {
+        setRestoring(false);
+        return;
+      }
+      activeClubKeyRef.current = savedClub;
       if (!clubKey) {
         setClubInput(savedClub);
         setActiveClubKey(savedClub);
       }
       void loadOverview(saved, savedClub).then((verified) => {
-        if (!cancelled && verified) {
+        if (cancelled) return;
+        if (verified) {
+          skipInitialSyncRef.current = true;
           setPin(saved);
         }
+        setRestoring(false);
       });
     }, 0);
     return () => {
@@ -248,15 +271,20 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
 
   useEffect(() => {
     if (!pin) return;
-    const initial = setTimeout(() => {
-      void loadOverview(pin);
-    }, 0);
+    let initial: ReturnType<typeof setTimeout> | null = null;
+    if (skipInitialSyncRef.current) {
+      skipInitialSyncRef.current = false;
+    } else {
+      initial = setTimeout(() => {
+        void loadOverview(pin);
+      }, 0);
+    }
     const poll = setInterval(() => {
       void loadOverview(pin);
     }, 5000);
     const tick = setInterval(() => setNowMs((prev) => prev + 1000), 1000);
     return () => {
-      clearTimeout(initial);
+      if (initial) clearTimeout(initial);
       clearInterval(poll);
       clearInterval(tick);
     };
@@ -275,11 +303,13 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
     setAuthError("");
     const verified = await loadOverview(cleaned, targetClub);
     if (verified) {
+      activeClubKeyRef.current = targetClub;
       setActiveClubKey(targetClub);
       if (!clubKey) {
         sessionStorage.setItem(clubStorageKey, targetClub);
       }
       sessionStorage.setItem(storageKey, cleaned);
+      skipInitialSyncRef.current = true;
       setPin(cleaned);
     }
     setUnlocking(false);
@@ -489,6 +519,17 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
     }
   }
 
+  if (restoring && !pin) {
+    return (
+      <main className="snooker-baize-bg relative flex min-h-screen items-center justify-center overflow-hidden p-6 text-white">
+        <div className="liquid-glass flex items-center gap-3 rounded-2xl px-6 py-4 text-sm text-zinc-200 animate-fade-up">
+          <Loader2 className="h-4 w-4 animate-spin text-emerald-300" />
+          <span>Opening Staff Console…</span>
+        </div>
+      </main>
+    );
+  }
+
   if (!pin) {
     return (
       <main className="snooker-baize-bg relative flex min-h-screen items-center justify-center overflow-hidden p-6 text-white">
@@ -544,6 +585,7 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
                 ref={pinInputRef}
                 type="password"
                 inputMode="numeric"
+                autoComplete="one-time-code"
                 pattern="\d{4}"
                 maxLength={4}
                 value={pinInput}

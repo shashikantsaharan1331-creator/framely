@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import {
   ShieldCheck,
@@ -232,12 +233,15 @@ function getLocalTodayString() {
 }
 
 export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
+  const router = useRouter();
   const storageKey = `framely_owner_pin_${clubKey || "default"}`;
   const tokenStorageKey = `framely_owner_token_${clubKey || "default"}`;
   const [pinInput, setPinInput] = useState("");
   const pinInputRef = useRef<HTMLInputElement>(null);
   const [pin, setPin] = useState<string | null>(null);
   const [ownerToken, setOwnerToken] = useState<string | null>(null);
+  const [restoring, setRestoring] = useState(true);
+  const skipInitialSyncRef = useRef(false);
   const [authError, setAuthError] = useState("");
   const [loadError, setLoadError] = useState("");
   const [unlocking, setUnlocking] = useState(false);
@@ -422,13 +426,19 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
       setNowMs(Date.now());
       const savedToken = sessionStorage.getItem(tokenStorageKey);
       const savedPin = sessionStorage.getItem(storageKey);
-      if (!savedToken && !savedPin) return;
+      if (!savedToken && !savedPin) {
+        setRestoring(false);
+        return;
+      }
       void loadSummary(savedPin, "today", todayStr, savedToken).then(
         (verified) => {
-          if (!cancelled && verified) {
+          if (cancelled) return;
+          if (verified) {
+            skipInitialSyncRef.current = true;
             if (savedToken) setOwnerToken(savedToken);
             if (savedPin) setPin(savedPin);
           }
+          setRestoring(false);
         }
       );
     }, 0);
@@ -440,19 +450,44 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
 
   useEffect(() => {
     if (!pin && !ownerToken) return;
-    const initial = setTimeout(() => {
-      void loadSummary(pin, range, selectedDate, ownerToken);
-    }, 0);
+    let initial: ReturnType<typeof setTimeout> | null = null;
+    if (skipInitialSyncRef.current) {
+      skipInitialSyncRef.current = false;
+    } else {
+      initial = setTimeout(() => {
+        void loadSummary(pin, range, selectedDate, ownerToken);
+      }, 0);
+    }
     const poll = setInterval(() => {
       void loadSummary(pin, range, selectedDate, ownerToken);
     }, 10000);
     const tick = setInterval(() => setNowMs(Date.now()), 1000);
     return () => {
-      clearTimeout(initial);
+      if (initial) clearTimeout(initial);
       clearInterval(poll);
       clearInterval(tick);
     };
   }, [pin, ownerToken, range, selectedDate, loadSummary]);
+
+  function lockOwnerVault() {
+    sessionStorage.removeItem(storageKey);
+    sessionStorage.removeItem(tokenStorageKey);
+    sessionStorage.removeItem("framely_owner_pin_default");
+    sessionStorage.removeItem("framely_owner_token_default");
+    if (data?.club?.slug) {
+      sessionStorage.removeItem(`framely_owner_pin_${data.club.slug}`);
+      sessionStorage.removeItem(`framely_owner_token_${data.club.slug}`);
+    }
+    setPin(null);
+    setOwnerToken(null);
+    setPinInput("");
+    setData(null);
+  }
+
+  function handleOpenStaffVault(targetHref: string) {
+    lockOwnerVault();
+    router.push(targetHref);
+  }
 
   async function handleUnlock(e: React.FormEvent) {
     e.preventDefault();
@@ -887,6 +922,17 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
     }
   }
 
+  if (restoring && !pin && !ownerToken) {
+    return (
+      <main className="snooker-baize-bg relative flex min-h-screen items-center justify-center overflow-hidden p-6 text-white">
+        <div className="liquid-glass flex items-center gap-3 rounded-2xl border-amber-400/25 px-6 py-4 text-sm text-zinc-200 animate-fade-up">
+          <Loader2 className="h-4 w-4 animate-spin text-amber-300" />
+          <span>Opening Owner Vault…</span>
+        </div>
+      </main>
+    );
+  }
+
   if (!pin && !ownerToken) {
     return (
       <main className="snooker-baize-bg relative flex min-h-screen items-center justify-center overflow-hidden p-6 text-white">
@@ -910,6 +956,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
             ref={pinInputRef}
             type="password"
             inputMode="numeric"
+            autoComplete="one-time-code"
             pattern="\d{4}"
             maxLength={4}
             value={pinInput}
@@ -975,9 +1022,10 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
   });
 
   const contactsWithPhone = (data?.contacts ?? []).filter((c) => Boolean(c.phone));
-  const staffHref = clubKey ? `/c/${clubKey}/staff` : "/staff";
-  const leaderboardHref = clubKey
-    ? `/c/${clubKey}/leaderboard`
+  const navSlug = clubKey || data?.club?.slug || "";
+  const staffHref = navSlug ? `/c/${navSlug}/staff` : "/staff";
+  const leaderboardHref = navSlug
+    ? `/c/${navSlug}/leaderboard`
     : "/leaderboard";
   const sub = data?.subscription;
 
@@ -1064,13 +1112,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
             </button>
             <button
               type="button"
-              onClick={() => {
-                sessionStorage.removeItem(storageKey);
-                sessionStorage.removeItem(tokenStorageKey);
-                setPin(null);
-                setOwnerToken(null);
-                setPinInput("");
-              }}
+              onClick={lockOwnerVault}
               className="liquid-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-zinc-200 hover:bg-white/10"
             >
               <Lock className="h-3.5 w-3.5 text-zinc-400" />
@@ -1106,13 +1148,14 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
               <Sliders className="h-3.5 w-3.5 text-emerald-300" />
               Pricing Rules
             </button>
-            <Link
-              href={staffHref}
+            <button
+              type="button"
+              onClick={() => handleOpenStaffVault(staffHref)}
               className="liquid-pill inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-zinc-200 hover:bg-white/10"
             >
               <ArrowLeft className="h-3.5 w-3.5 text-emerald-300" />
               Staff View
-            </Link>
+            </button>
             <Link
               href={leaderboardHref}
               className="liquid-pill inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-[#f3d59b] hover:bg-white/10"

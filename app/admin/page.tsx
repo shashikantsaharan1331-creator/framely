@@ -73,6 +73,7 @@ export default function SuperAdminPage() {
   const keyInputRef = useRef<HTMLInputElement>(null);
   const [authError, setAuthError] = useState("");
   const [unlocking, setUnlocking] = useState(false);
+  const [restoring, setRestoring] = useState(true);
 
   const [data, setData] = useState<AdminOverview | null>(null);
   const [loading, setLoading] = useState(false);
@@ -149,11 +150,16 @@ export default function SuperAdminPage() {
     let cancelled = false;
     const init = setTimeout(() => {
       const saved = sessionStorage.getItem(STORAGE_KEY);
-      if (!saved) return;
+      if (!saved) {
+        setRestoring(false);
+        return;
+      }
       void loadAdmin(saved).then((verified) => {
-        if (!cancelled && verified) {
+        if (cancelled) return;
+        if (verified) {
           setAdminKey(saved);
         }
+        setRestoring(false);
       });
     }, 0);
     return () => {
@@ -245,6 +251,17 @@ export default function SuperAdminPage() {
       setNewOwnerPin("");
       setNewOwnerPassword("");
     }
+  }
+
+  if (restoring && !adminKey) {
+    return (
+      <main className="snooker-baize-bg relative flex min-h-screen items-center justify-center overflow-hidden p-6 text-white">
+        <div className="luxury-vault flex items-center gap-3 rounded-2xl px-6 py-4 text-sm text-zinc-200 animate-fade-up">
+          <Loader2 className="h-4 w-4 animate-spin text-amber-300" />
+          <span>Opening Super Admin…</span>
+        </div>
+      </main>
+    );
   }
 
   if (!adminKey) {
