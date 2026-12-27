@@ -377,10 +377,10 @@ export function HomeShowcase() {
             </span>
           </div>
 
-          <div className="relative">
-            {/* Animated progress beam across steps on desktop */}
+          <div className="space-y-4">
+            {/* Clean full-width animated progress beam above cards (no text overlap) */}
             <div
-              className="pointer-events-none absolute left-8 right-8 top-5 hidden h-[2px] overflow-hidden rounded-full bg-white/10 sm:block"
+              className="h-[2px] w-full overflow-hidden rounded-full bg-white/10"
               aria-hidden="true"
             >
               <div className="step-beam h-full w-full bg-gradient-to-r from-emerald-400 via-[#f3d59b] to-amber-400" />
