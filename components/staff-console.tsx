@@ -723,8 +723,8 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
   const tvHref = navSlug ? `/c/${navSlug}/tv` : "/tv";
 
   return (
-    <main className="snooker-baize-bg relative min-h-screen overflow-hidden px-5 py-6 text-white sm:px-8 sm:py-8">
-      <div className="relative mx-auto max-w-6xl space-y-6 animate-fade-up">
+    <main className="snooker-baize-bg relative min-h-screen overflow-hidden px-4 pt-6 pb-24 text-white sm:px-8 sm:py-8">
+      <div className="relative mx-auto max-w-6xl space-y-5 sm:space-y-6 animate-fade-up">
         {/* Dedicated top utility strip — keeps Owner Vault easy to spot yet well clear of Staff buttons */}
         <div className="flex flex-wrap items-center justify-between gap-3 px-1">
           <span className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.18em] text-zinc-400">
@@ -742,53 +742,53 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
           </Link>
         </div>
 
-        <header className="liquid-glass flex flex-wrap items-center justify-between gap-4 rounded-3xl px-6 py-4">
-          <div className="flex items-center gap-3">
-            <span className="relative flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-gradient-to-br from-emerald-400 via-emerald-600 to-emerald-950 shadow-md">
+        <header className="liquid-glass flex flex-col gap-4 rounded-3xl p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-6 sm:py-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/25 bg-gradient-to-br from-emerald-400 via-emerald-600 to-emerald-950 shadow-md">
               <span className="h-3.5 w-3.5 rounded-full bg-white/90 text-[9px] font-black leading-[14px] text-emerald-950 text-center">
                 6
               </span>
             </span>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-300">
+                <p className="truncate text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-300">
                   {clubInfo?.name || "Club Command"}
                 </p>
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
                   <Radio className="h-2.5 w-2.5 animate-pulse" />
                   Live
                 </span>
               </div>
-              <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
+              <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl">
                 Tables & Billing
               </h1>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
             <button
               type="button"
               onClick={() => void openShiftModal()}
-              className="liquid-pill inline-flex items-center gap-1.5 rounded-xl border-emerald-400/30 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25 active:scale-95"
+              className="liquid-pill inline-flex items-center justify-center gap-1.5 rounded-2xl sm:rounded-xl border-emerald-400/30 bg-emerald-500/15 px-3 py-2.5 sm:px-3.5 sm:py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25 active:scale-95"
             >
-              <ClipboardCheck className="h-3.5 w-3.5 text-emerald-300" />
-              Shift Handover
+              <ClipboardCheck className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
+              <span>Shift Handover</span>
             </button>
 
             <Link
               href={tvHref}
-              className="liquid-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-zinc-200 transition hover:bg-white/10 active:scale-95"
+              className="liquid-pill inline-flex items-center justify-center gap-1.5 rounded-2xl sm:rounded-xl px-3 py-2.5 sm:px-3.5 sm:py-2 text-xs font-semibold text-zinc-200 transition hover:bg-white/10 active:scale-95"
             >
-              <Tv className="h-3.5 w-3.5 text-sky-300" />
-              TV Mode
+              <Tv className="h-3.5 w-3.5 shrink-0 text-sky-300" />
+              <span>TV Mode</span>
             </Link>
 
             <Link
               href={qrHref}
-              className="liquid-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-zinc-200 transition hover:bg-white/10 active:scale-95"
+              className="liquid-pill inline-flex items-center justify-center gap-1.5 rounded-2xl sm:rounded-xl px-3 py-2.5 sm:px-3.5 sm:py-2 text-xs font-semibold text-zinc-200 transition hover:bg-white/10 active:scale-95"
             >
-              <Printer className="h-3.5 w-3.5 text-emerald-300" />
-              Print QRs
+              <Printer className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
+              <span>Print QRs</span>
             </Link>
 
             <button
@@ -799,10 +799,10 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
                 setPinInput("");
                 setStaffLocked(false);
               }}
-              className="liquid-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-zinc-200 transition hover:bg-white/10 active:scale-95"
+              className="liquid-pill inline-flex items-center justify-center gap-1.5 rounded-2xl sm:rounded-xl px-3 py-2.5 sm:px-3.5 sm:py-2 text-xs font-semibold text-zinc-200 transition hover:bg-white/10 active:scale-95"
             >
-              <Lock className="h-3.5 w-3.5 text-zinc-400" />
-              Lock
+              <Lock className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
+              <span>Lock</span>
             </button>
           </div>
         </header>
@@ -854,7 +854,7 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
         </section>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="liquid-pill inline-flex rounded-2xl p-1">
+          <div className="liquid-pill grid w-full grid-cols-4 rounded-2xl p-1 sm:inline-flex sm:w-auto">
             {(
               [
                 { id: "all", label: `All (${tables.length})` },
@@ -869,7 +869,7 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
               <button
                 key={tab.id}
                 onClick={() => setFilter(tab.id)}
-                className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                className={`rounded-xl px-1.5 py-2 text-center text-[11px] font-semibold whitespace-nowrap transition sm:px-3 sm:py-1.5 sm:text-xs ${
                   filter === tab.id
                     ? "bg-emerald-500/25 text-emerald-200 shadow-inner"
                     : "text-zinc-400 hover:text-zinc-200"
