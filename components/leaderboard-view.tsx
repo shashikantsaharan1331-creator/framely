@@ -66,7 +66,7 @@ export function LeaderboardView({ clubKey }: { clubKey?: string }) {
   );
 
   return (
-    <main className="snooker-baize-bg relative min-h-screen overflow-hidden px-4 py-7 text-white sm:px-6">
+    <main className="snooker-baize-bg relative min-h-screen overflow-x-clip px-4 py-7 text-white sm:px-6">
       <div className="relative mx-auto max-w-2xl space-y-5 animate-fade-up">
         <header className="luxury-vault rounded-[1.75rem] p-5 space-y-3">
           <div className="flex items-center justify-between">

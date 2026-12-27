@@ -416,7 +416,7 @@ function PlayerTablePageInner() {
   const isFinalBillReady = Boolean(isStopRequested && session?.stopped_at);
 
   return (
-    <main className="snooker-baize-bg relative min-h-screen overflow-hidden px-4 py-6 text-zinc-100 sm:px-6 sm:py-8">
+    <main className="snooker-baize-bg relative min-h-screen overflow-x-clip px-4 py-6 text-zinc-100 sm:px-6 sm:py-8">
       <div className="relative mx-auto flex max-w-md flex-col gap-5 animate-fade-up">
         {/* Luxury Club Crest Header */}
         <header className="luxury-vault rounded-[1.75rem] p-4 sm:p-5">

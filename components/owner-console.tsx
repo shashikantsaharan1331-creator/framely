@@ -1105,7 +1105,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
   const isTodaySelected = !selectedDate || selectedDate >= localToday;
 
   return (
-    <main className="snooker-baize-bg relative min-h-screen overflow-hidden px-4 pt-6 pb-24 text-white sm:px-8 sm:py-10">
+    <main className="snooker-baize-bg relative min-h-screen overflow-x-clip px-4 pt-6 pb-24 text-white sm:px-8 sm:py-10">
       <GlassToast toast={toast} onDismiss={() => setToast(null)} />
       <div className="relative mx-auto max-w-6xl space-y-6 sm:space-y-8 animate-fade-up">
         {/* Header — Clean, breathable top bar with Profile at top-left */}

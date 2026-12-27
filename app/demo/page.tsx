@@ -4,7 +4,7 @@ import { ProductDemoReel } from "@/components/product-demo-reel";
 
 export default function DemoPage() {
   return (
-    <main className="snooker-baize-bg relative min-h-screen overflow-hidden px-5 py-8 text-white sm:px-8 sm:py-12">
+    <main className="snooker-baize-bg relative min-h-screen overflow-x-clip px-5 py-8 text-white sm:px-8 sm:py-12">
       <div className="mx-auto max-w-6xl space-y-6 animate-fade-up">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link

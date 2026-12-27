@@ -14,7 +14,7 @@ import { HomeShowcase } from "@/components/home-showcase";
 
 export default function HomePage() {
   return (
-    <main className="snooker-baize-bg relative min-h-screen overflow-hidden px-5 py-8 text-white sm:px-8 sm:py-12">
+    <main className="snooker-baize-bg relative min-h-screen overflow-x-clip px-5 py-8 text-white sm:px-8 sm:py-12">
       <div className="mx-auto max-w-6xl space-y-16 sm:space-y-24 animate-fade-up">
         {/* Top Navigation */}
         <header className="liquid-glass space-y-3 rounded-3xl px-5 py-4 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-4 sm:px-6">

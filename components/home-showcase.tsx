@@ -114,7 +114,7 @@ function RevealBlock({
           }
         }
       },
-      { threshold: 0.04, rootMargin: "0px 0px 40px 0px" }
+      { threshold: 0.01, rootMargin: "0px 0px 100px 0px" }
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -369,28 +369,29 @@ export function HomeShowcase() {
           </Link>
         </RevealBlock>
 
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map((f, idx) => {
+        <RevealBlock className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {FEATURES.map((f) => {
             const Icon = f.icon;
             return (
-              <RevealBlock key={f.title} delayMs={idx * 45}>
-                <article className="liquid-glass group h-full rounded-[2rem] p-7 sm:p-8 space-y-4 transition-all duration-300 hover:-translate-y-1 hover:border-[#f3d59b]/35 hover:shadow-[0_24px_50px_-16px_rgba(212,175,55,0.22)]">
-                  <span
-                    className={`inline-flex h-12 w-12 items-center justify-center rounded-2xl border transition-transform duration-300 group-hover:scale-110 ${f.accent}`}
-                  >
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  <h3 className="text-lg font-bold tracking-tight text-white">
-                    {f.title}
-                  </h3>
-                  <p className="text-sm leading-relaxed text-zinc-300/95">
-                    {f.desc}
-                  </p>
-                </article>
-              </RevealBlock>
+              <article
+                key={f.title}
+                className="liquid-glass group h-full rounded-[2rem] p-7 sm:p-8 space-y-4 transition-all duration-300 hover:-translate-y-1 hover:border-[#f3d59b]/35 hover:shadow-[0_24px_50px_-16px_rgba(212,175,55,0.22)]"
+              >
+                <span
+                  className={`inline-flex h-12 w-12 items-center justify-center rounded-2xl border transition-transform duration-300 group-hover:scale-110 ${f.accent}`}
+                >
+                  <Icon className="h-5 w-5" />
+                </span>
+                <h3 className="text-lg font-bold tracking-tight text-white">
+                  {f.title}
+                </h3>
+                <p className="text-sm leading-relaxed text-zinc-300/95">
+                  {f.desc}
+                </p>
+              </article>
             );
           })}
-        </div>
+        </RevealBlock>
       </section>
 
       {/* Transparent Pricing Tiers (Minimal Brand Typography + ₹1,500 One-Time Setup) */}
@@ -443,10 +444,9 @@ export function HomeShowcase() {
           </div>
         </RevealBlock>
 
-        <div className="grid gap-6 lg:grid-cols-2">
+        <RevealBlock className="grid gap-6 lg:grid-cols-2">
           {/* Starter Plan */}
-          <RevealBlock delayMs={35}>
-            <article className="liquid-glass flex h-full flex-col justify-between rounded-[2.25rem] p-7 sm:p-9 space-y-6 transition-all duration-300 hover:-translate-y-1 hover:border-emerald-400/35">
+          <article className="liquid-glass flex h-full flex-col justify-between rounded-[2.25rem] p-7 sm:p-9 space-y-6 transition-all duration-300 hover:-translate-y-1 hover:border-emerald-400/35">
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <div>
@@ -511,11 +511,9 @@ export function HomeShowcase() {
                 <ArrowRight className="h-4 w-4" />
               </a>
             </article>
-          </RevealBlock>
 
           {/* Pro Plan */}
-          <RevealBlock delayMs={80}>
-            <article className="luxury-vault luxury-vault-glow relative flex h-full flex-col justify-between rounded-[2.25rem] border-[#f3d59b]/45 p-7 sm:p-9 space-y-6 transition-all duration-300 hover:-translate-y-1">
+          <article className="luxury-vault luxury-vault-glow relative flex h-full flex-col justify-between rounded-[2.25rem] border-[#f3d59b]/45 p-7 sm:p-9 space-y-6 transition-all duration-300 hover:-translate-y-1">
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <div>
@@ -580,11 +578,10 @@ export function HomeShowcase() {
                 <ArrowRight className="h-4 w-4" />
               </a>
             </article>
-          </RevealBlock>
-        </div>
+        </RevealBlock>
 
         {/* One-Time Setup & Onboarding Card */}
-        <RevealBlock delayMs={60}>
+        <RevealBlock>
           <div className="liquid-glass-subtle flex flex-wrap items-center justify-between gap-4 rounded-3xl border-[#f3d59b]/25 p-5 sm:px-7">
             <div className="flex items-start gap-3.5">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#f3d59b]/35 bg-[#d4af37]/15 text-[#f3d59b]">
@@ -629,7 +626,7 @@ export function HomeShowcase() {
         </RevealBlock>
 
         {/* Compact FAQ Accordion */}
-        <RevealBlock delayMs={80} className="pt-2">
+        <RevealBlock className="pt-2">
           <div className="liquid-glass rounded-[2rem] p-5 sm:p-7 space-y-4">
             <div className="space-y-1">
               <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-300">
@@ -671,13 +668,13 @@ export function HomeShowcase() {
 
       {/* Animated 3-Step Journey + Luxury Registration Vault */}
       <section id="register" className="relative scroll-mt-10 space-y-14 sm:space-y-20 pt-4">
-        {/* Ambient floating orbs behind the registration section */}
+        {/* Ambient floating orbs behind the registration section (desktop only to keep mobile scroll silky) */}
         <div
-          className="pointer-events-none absolute -left-16 top-16 h-56 w-56 rounded-full bg-emerald-500/15 blur-3xl animate-orb-slow"
+          className="pointer-events-none hidden sm:block absolute -left-16 top-16 h-56 w-56 rounded-full bg-emerald-500/15 blur-2xl animate-orb-slow"
           aria-hidden="true"
         />
         <div
-          className="pointer-events-none absolute -right-12 bottom-10 h-64 w-64 rounded-full bg-[#d4af37]/15 blur-3xl animate-orb-reverse"
+          className="pointer-events-none hidden sm:block absolute -right-12 bottom-10 h-64 w-64 rounded-full bg-[#d4af37]/15 blur-2xl animate-orb-reverse"
           aria-hidden="true"
         />
 
@@ -727,31 +724,32 @@ export function HomeShowcase() {
                   desc: "Sign in anytime from your phone to track live timers, shift handovers, and Cash vs. UPI.",
                   tone: "border-sky-400/40 bg-sky-500/20 text-sky-200",
                 },
-              ].map((item, idx) => (
-                <RevealBlock key={item.step} delayMs={idx * 65}>
-                  <div className="liquid-glass-subtle group h-full rounded-2xl p-6 space-y-3.5 transition-all duration-300 hover:-translate-y-1 hover:border-[#f3d59b]/35">
-                    <div className="flex items-center gap-3">
-                      <span
-                        className={`inline-flex h-10 w-10 items-center justify-center rounded-full border font-mono text-xs font-bold shadow-inner transition-transform duration-300 group-hover:scale-110 ${item.tone}`}
-                      >
-                        {item.step}
-                      </span>
-                      <h3 className="text-base font-bold text-white">
-                        {item.title}
-                      </h3>
-                    </div>
-                    <p className="text-xs sm:text-sm leading-relaxed text-zinc-300">
-                      {item.desc}
-                    </p>
+              ].map((item) => (
+                <div
+                  key={item.step}
+                  className="liquid-glass-subtle group h-full rounded-2xl p-6 space-y-3.5 transition-all duration-300 hover:-translate-y-1 hover:border-[#f3d59b]/35"
+                >
+                  <div className="flex items-center gap-3">
+                    <span
+                      className={`inline-flex h-10 w-10 items-center justify-center rounded-full border font-mono text-xs font-bold shadow-inner transition-transform duration-300 group-hover:scale-110 ${item.tone}`}
+                    >
+                      {item.step}
+                    </span>
+                    <h3 className="text-base font-bold text-white">
+                      {item.title}
+                    </h3>
                   </div>
-                </RevealBlock>
+                  <p className="text-xs sm:text-sm leading-relaxed text-zinc-300">
+                    {item.desc}
+                  </p>
+                </div>
               ))}
             </div>
           </div>
         </RevealBlock>
 
         {/* Interactive Luxury Registration & Login Vault */}
-        <RevealBlock delayMs={40}>
+        <RevealBlock>
           <div className="luxury-vault luxury-vault-glow relative overflow-hidden rounded-[2.5rem] px-5 py-9 sm:p-14">
             <div className="mx-auto w-full max-w-2xl space-y-8">
               {/* Centered Luxury Header & Live Slug Preview */}

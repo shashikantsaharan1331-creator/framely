@@ -923,7 +923,7 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
   const tvHref = navSlug ? `/c/${navSlug}/tv` : "/tv";
 
   return (
-    <main className="snooker-baize-bg relative min-h-screen overflow-hidden px-4 pt-6 pb-24 text-white sm:px-8 sm:py-8">
+    <main className="snooker-baize-bg relative min-h-screen overflow-x-clip px-4 pt-6 pb-24 text-white sm:px-8 sm:py-8">
       <GlassToast toast={toast} onDismiss={() => setToast(null)} />
       <div className="relative mx-auto max-w-6xl space-y-5 sm:space-y-6 animate-fade-up">
         {/* Dedicated top utility strip — keeps Owner Vault easy to spot yet well clear of Staff buttons */}

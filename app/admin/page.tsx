@@ -341,7 +341,7 @@ export default function SuperAdminPage() {
   const totalTables = clubs.reduce((sum, c) => sum + c.tableCount, 0);
 
   return (
-    <main className="snooker-baize-bg relative min-h-screen overflow-hidden px-4 py-6 text-white sm:px-6">
+    <main className="snooker-baize-bg relative min-h-screen overflow-x-clip px-4 py-6 text-white sm:px-6">
       <div className="mx-auto max-w-6xl space-y-6 animate-fade-up">
         <header className="luxury-vault flex flex-wrap items-center justify-between gap-4 rounded-3xl px-5 py-4">
           <div className="flex items-center gap-3">
