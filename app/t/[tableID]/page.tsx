@@ -420,10 +420,22 @@ function PlayerTablePageInner() {
   const isFinalBillReady = Boolean(isStopRequested && session?.stopped_at);
 
   return (
-    <main className="snooker-baize-bg relative min-h-screen overflow-x-clip px-4 py-6 text-zinc-100 sm:px-6 sm:py-8">
-      <div className="relative mx-auto flex max-w-md flex-col gap-5 animate-fade-up">
+    <main
+      className={`snooker-baize-bg relative min-h-screen overflow-x-clip px-4 text-zinc-100 sm:px-6 ${
+        table.status === "idle" ? "py-3 sm:py-6" : "py-5 sm:py-8"
+      }`}
+    >
+      <div
+        className={`relative mx-auto flex max-w-md flex-col animate-fade-up ${
+          table.status === "idle" ? "gap-3" : "gap-5"
+        }`}
+      >
         {/* Luxury Club Crest Header */}
-        <header className="luxury-vault rounded-[1.75rem] p-4 sm:p-5">
+        <header
+          className={`luxury-vault rounded-[1.5rem] ${
+            table.status === "idle" ? "p-3 sm:p-4" : "p-4 sm:p-5"
+          }`}
+        >
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <span
@@ -498,7 +510,27 @@ function PlayerTablePageInner() {
           )}
         </header>
 
-        {/* Championship Baize Chrono Vault */}
+        {/* Idle View: Compact Single-Screen Check-In Banner (Zero Scrolling Needed) */}
+        {table.status === "idle" ? (
+          <section className="luxury-vault flex items-center justify-between gap-3 rounded-2xl px-4 py-3">
+            <div className="flex items-center gap-2.5">
+              <span className="brass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#f3d59b]">
+                <span className="relative flex h-2 w-2">
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#f3d59b]" />
+                </span>
+                Table Ready
+              </span>
+              <span className="font-pricing text-xs font-medium text-zinc-300 tabular-nums">
+                00:00:00
+              </span>
+            </div>
+            <p className="font-pricing text-sm font-semibold text-[#f8e6bd] tabular-nums">
+              ₹{rate.toFixed(0)}
+              <span className="text-[11px] font-normal text-zinc-400">/hr</span>
+            </p>
+          </section>
+        ) : (
+        /* Championship Baize Chrono Vault (Full Chronograph when Frame is Active / Checkout) */
         <section
           className={`luxury-vault relative overflow-hidden rounded-[2.25rem] p-6 text-center transition-all duration-500 ${
             isPaused
@@ -563,9 +595,7 @@ function PlayerTablePageInner() {
                   }`}
                 />
               </span>
-              {table.status === "idle"
-                ? "Table Ready"
-                : isPaused
+              {isPaused
                 ? "Timer Paused"
                 : isFinalBillReady
                 ? "Settlement Folio"
@@ -754,6 +784,7 @@ function PlayerTablePageInner() {
             </div>
           )}
         </section>
+        )}
 
         {error && (
           <div className="liquid-glass-subtle rounded-2xl border-rose-400/35 bg-rose-500/15 px-4 py-3 text-center text-sm text-rose-200 animate-fade-up">
@@ -761,24 +792,24 @@ function PlayerTablePageInner() {
           </div>
         )}
 
-        {/* Member Check-In & Break CTA */}
+        {/* Above-the-Fold Check-In & Start CTA */}
         {table.status === "idle" && (
-          <form onSubmit={startSession} className="space-y-4">
-            <div className="luxury-vault space-y-3.5 rounded-[1.75rem] p-5">
-              <div className="flex items-center justify-between border-b border-[#f3d59b]/15 pb-2.5">
+          <form onSubmit={startSession} className="space-y-3">
+            <div className="luxury-vault space-y-2.5 rounded-[1.5rem] p-4">
+              <div className="flex items-center justify-between border-b border-[#f3d59b]/15 pb-2">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#f3d59b]">
                   Player Sign-In
                 </p>
                 <span className="text-[10px] tracking-wide text-zinc-400">
-                  Required to break
+                  No scroll · 5s start
                 </span>
               </div>
 
-              <label className="block space-y-1.5">
+              <label className="block space-y-1">
                 <span className="text-xs font-medium text-zinc-200">
                   Your Name <span className="text-[#f3d59b]">*</span>
                 </span>
-                <div className="liquid-glass-subtle flex items-center gap-2.5 rounded-xl border-white/10 px-3.5 py-3 transition focus-within:border-[#f3d59b]/60">
+                <div className="liquid-glass-subtle flex items-center gap-2 rounded-xl border-white/10 px-3 py-2.5 transition focus-within:border-[#f3d59b]/60">
                   <User className="h-4 w-4 shrink-0 text-[#f3d59b]" />
                   <input
                     ref={nameInputRef}
@@ -794,14 +825,14 @@ function PlayerTablePageInner() {
                 </div>
               </label>
 
-              <label className="block space-y-1.5">
+              <label className="block space-y-1">
                 <span className="flex items-center justify-between text-xs font-medium text-zinc-200">
                   <span>Mobile Number</span>
                   <span className="text-[10px] font-normal text-zinc-400">
-                    Optional
+                    Optional (offers &amp; receipt)
                   </span>
                 </span>
-                <div className="liquid-glass-subtle flex items-center gap-2.5 rounded-xl border-white/10 px-3.5 py-3 transition focus-within:border-[#f3d59b]/60">
+                <div className="liquid-glass-subtle flex items-center gap-2 rounded-xl border-white/10 px-3 py-2.5 transition focus-within:border-[#f3d59b]/60">
                   <Phone className="h-4 w-4 shrink-0 text-zinc-400" />
                   <input
                     type="tel"
@@ -814,12 +845,9 @@ function PlayerTablePageInner() {
                     className="w-full bg-transparent text-sm text-white placeholder:text-zinc-500 outline-none"
                   />
                 </div>
-                <p className="pt-0.5 text-[11px] text-zinc-400">
-                  Optional — for exclusive club offers & maintenance updates.
-                </p>
               </label>
 
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 <span className="flex items-center justify-between text-xs font-medium text-zinc-200">
                   <span>Players on Table</span>
                   <span className="text-[10px] text-zinc-400">
@@ -832,7 +860,7 @@ function PlayerTablePageInner() {
                       key={cnt}
                       type="button"
                       onClick={() => setPlayerCount(cnt)}
-                      className={`rounded-xl py-2 text-xs font-bold transition ${
+                      className={`rounded-xl py-1.5 text-xs font-bold transition ${
                         playerCount === cnt
                           ? "brass-pill text-[#f8e6bd]"
                           : "liquid-glass-subtle text-zinc-400 hover:text-white"
@@ -848,7 +876,7 @@ function PlayerTablePageInner() {
             <button
               type="submit"
               disabled={busy}
-              className="glass-shimmer group relative flex w-full items-center justify-center gap-2.5 rounded-2xl border border-[#f3d59b]/50 bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-500 py-4 text-base font-bold tracking-wide text-[#fffdf7] shadow-[0_18px_40px_-10px_rgba(16,185,129,0.65)] transition-all duration-200 hover:brightness-110 active:scale-[0.985] disabled:opacity-50"
+              className="glass-shimmer group relative flex w-full items-center justify-center gap-2.5 rounded-2xl border border-[#f3d59b]/50 bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-500 py-3.5 text-base font-bold tracking-wide text-[#fffdf7] shadow-[0_18px_40px_-10px_rgba(16,185,129,0.65)] transition-all duration-200 hover:brightness-110 active:scale-[0.985] disabled:opacity-50"
             >
               {busy ? (
                 <Loader2 className="h-5 w-5 animate-spin text-[#f8e6bd]" />

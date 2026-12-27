@@ -11,34 +11,50 @@ import { computeSessionPauseState } from "@/lib/pause-state";
 import { getClubShiftData } from "@/lib/shift";
 import { getPlatformSettings, listSupportTickets } from "@/lib/security";
 
-type RangeMode = "today" | "7d" | "all";
+type RangeMode = "today" | "7d" | "30d" | "all";
 
-function getWindowStart(range: RangeMode, dateParam: string | null): string | null {
+function getWindowStart(
+  range: RangeMode,
+  dateParam: string | null,
+  tzOffsetMin: number
+): string | null {
   if (range === "all") return null;
 
-  if (range === "7d") {
-    const d = new Date();
-    d.setDate(d.getDate() - 6);
-    d.setHours(0, 0, 0, 0);
-    return d.toISOString();
+  if (range === "7d" || range === "30d") {
+    const daysBack = range === "30d" ? 29 : 6;
+    const nowLocalMs = Date.now() - tzOffsetMin * 60_000;
+    const d = new Date(nowLocalMs);
+    const startUtcMs =
+      Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - daysBack, 0, 0, 0, 0) +
+      tzOffsetMin * 60_000;
+    return new Date(startUtcMs).toISOString();
   }
 
   if (dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam)) {
     const [y, m, day] = dateParam.split("-").map(Number);
-    return new Date(y, m - 1, day, 0, 0, 0, 0).toISOString();
+    const utcMs = Date.UTC(y, m - 1, day, 0, 0, 0, 0) + tzOffsetMin * 60_000;
+    return new Date(utcMs).toISOString();
   }
 
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
-  return start.toISOString();
+  const nowLocalMs = Date.now() - tzOffsetMin * 60_000;
+  const d = new Date(nowLocalMs);
+  const startUtcMs =
+    Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 0, 0, 0, 0) +
+    tzOffsetMin * 60_000;
+  return new Date(startUtcMs).toISOString();
 }
 
-function getWindowEnd(range: RangeMode, dateParam: string | null): string | null {
+function getWindowEnd(
+  range: RangeMode,
+  dateParam: string | null,
+  tzOffsetMin: number
+): string | null {
   if (range !== "today" || !dateParam || !/^\d{4}-\d{2}-\d{2}$/.test(dateParam)) {
     return null;
   }
   const [y, m, day] = dateParam.split("-").map(Number);
-  return new Date(y, m - 1, day, 23, 59, 59, 999).toISOString();
+  const utcMs = Date.UTC(y, m - 1, day, 23, 59, 59, 999) + tzOffsetMin * 60_000;
+  return new Date(utcMs).toISOString();
 }
 
 export async function GET(req: NextRequest) {
@@ -59,11 +75,16 @@ export async function GET(req: NextRequest) {
 
     const rawRange = req.nextUrl.searchParams.get("range");
     const range: RangeMode =
-      rawRange === "7d" || rawRange === "all" ? rawRange : "today";
+      rawRange === "7d" || rawRange === "30d" || rawRange === "all"
+        ? rawRange
+        : "today";
     const dateParam = req.nextUrl.searchParams.get("date");
+    const rawTz = Number(req.nextUrl.searchParams.get("tzOffset"));
+    const tzOffsetMin =
+      Number.isFinite(rawTz) && Math.abs(rawTz) <= 840 ? rawTz : 0;
 
-    const windowStart = getWindowStart(range, dateParam);
-    const windowEnd = getWindowEnd(range, dateParam);
+    const windowStart = getWindowStart(range, dateParam, tzOffsetMin);
+    const windowEnd = getWindowEnd(range, dateParam, tzOffsetMin);
 
     const config = await getClubMetaConfig(club.id, club.name, club.created_at);
 
@@ -112,7 +133,7 @@ export async function GET(req: NextRequest) {
         .select("*")
         .in("table_id", tableIds)
         .order("created_at", { ascending: false })
-        .limit(300);
+        .limit(2000);
 
       if (windowStart) sessionsQuery = sessionsQuery.gte("created_at", windowStart);
       if (windowEnd) sessionsQuery = sessionsQuery.lte("created_at", windowEnd);

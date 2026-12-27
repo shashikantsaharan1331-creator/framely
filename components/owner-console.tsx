@@ -57,8 +57,9 @@ import type {
 import { PinKeypad } from "@/components/pin-keypad";
 import { GlassToast, type GlassToastState } from "@/components/glass-toast";
 import { ConsoleSkeleton } from "@/components/console-skeleton";
+import { OwnerRevenueChart } from "@/components/owner-revenue-chart";
 
-type RangeMode = "today" | "7d" | "all";
+type RangeMode = "today" | "7d" | "30d" | "all";
 
 type SummaryStats = {
   cashTotal: number;
@@ -386,7 +387,10 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
       const reqId = ++summaryReqSeqRef.current;
       setRefreshing(true);
       try {
-        const params = new URLSearchParams({ range: activeRange });
+        const params = new URLSearchParams({
+          range: activeRange,
+          tzOffset: String(new Date().getTimezoneOffset()),
+        });
         if (activeRange === "today" && activeDate) {
           params.set("date", activeDate);
         }
@@ -1073,6 +1077,8 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
   const periodLabel =
     range === "7d"
       ? "Last 7 Days"
+      : range === "30d"
+      ? "Last 30 Days"
       : range === "all"
       ? "All Time"
       : selectedDate || "Today";
@@ -1265,18 +1271,19 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
           </div>
 
           <div className="flex flex-col gap-2.5 border-t border-white/10 pt-3 sm:flex-row sm:items-center sm:border-t-0 sm:pt-0">
-            <div className="liquid-pill grid w-full grid-cols-3 rounded-2xl p-1 sm:inline-flex sm:w-auto">
+            <div className="liquid-pill grid w-full grid-cols-4 rounded-2xl p-1 sm:inline-flex sm:w-auto">
               {(
                 [
-                  { id: "today", label: "Day View" },
-                  { id: "7d", label: "Last 7 Days" },
+                  { id: "today", label: "Day" },
+                  { id: "7d", label: "Weekly" },
+                  { id: "30d", label: "Monthly" },
                   { id: "all", label: "All Time" },
                 ] as const
               ).map((opt) => (
                 <button
                   key={opt.id}
                   onClick={() => setRange(opt.id)}
-                  className={`rounded-xl px-2 py-2 text-center text-xs font-semibold whitespace-nowrap transition sm:px-3.5 sm:py-1.5 ${
+                  className={`rounded-xl px-1.5 py-2 text-center text-[11px] font-semibold whitespace-nowrap transition sm:px-3.5 sm:py-1.5 sm:text-xs ${
                     range === opt.id
                       ? "bg-amber-400/25 text-amber-200 shadow-inner"
                       : "text-zinc-400 hover:text-zinc-200"
@@ -1421,6 +1428,13 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
             </p>
           </div>
         </section>
+
+        {/* Gross Revenue Chart (Single Day / Weekly / Monthly / All Time) */}
+        <OwnerRevenueChart
+          sessions={data?.sessions ?? []}
+          range={range}
+          selectedDate={selectedDate}
+        />
 
         {/* Highlighted Primary Action Windows (Reduces Scrolling) */}
         <section className="grid gap-5 sm:grid-cols-2">
