@@ -114,7 +114,7 @@ function RevealBlock({
           }
         }
       },
-      { threshold: 0.14, rootMargin: "0px 0px -36px 0px" }
+      { threshold: 0.04, rootMargin: "0px 0px 40px 0px" }
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -124,7 +124,7 @@ function RevealBlock({
     <div
       ref={ref}
       data-visible={visible ? "true" : "false"}
-      style={{ transitionDelay: `${delayMs}ms` }}
+      style={delayMs ? { transitionDelay: `${delayMs}ms` } : undefined}
       className={`reveal-card ${className}`}
     >
       {children}
@@ -373,7 +373,7 @@ export function HomeShowcase() {
           {FEATURES.map((f, idx) => {
             const Icon = f.icon;
             return (
-              <RevealBlock key={f.title} delayMs={idx * 75}>
+              <RevealBlock key={f.title} delayMs={idx * 45}>
                 <article className="liquid-glass group h-full rounded-[2rem] p-7 sm:p-8 space-y-4 transition-all duration-300 hover:-translate-y-1 hover:border-[#f3d59b]/35 hover:shadow-[0_24px_50px_-16px_rgba(212,175,55,0.22)]">
                   <span
                     className={`inline-flex h-12 w-12 items-center justify-center rounded-2xl border transition-transform duration-300 group-hover:scale-110 ${f.accent}`}
@@ -445,7 +445,7 @@ export function HomeShowcase() {
 
         <div className="grid gap-6 lg:grid-cols-2">
           {/* Starter Plan */}
-          <RevealBlock delayMs={60}>
+          <RevealBlock delayMs={35}>
             <article className="liquid-glass flex h-full flex-col justify-between rounded-[2.25rem] p-7 sm:p-9 space-y-6 transition-all duration-300 hover:-translate-y-1 hover:border-emerald-400/35">
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-2">
@@ -514,7 +514,7 @@ export function HomeShowcase() {
           </RevealBlock>
 
           {/* Pro Plan */}
-          <RevealBlock delayMs={140}>
+          <RevealBlock delayMs={80}>
             <article className="luxury-vault luxury-vault-glow relative flex h-full flex-col justify-between rounded-[2.25rem] border-[#f3d59b]/45 p-7 sm:p-9 space-y-6 transition-all duration-300 hover:-translate-y-1">
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-2">
@@ -584,7 +584,7 @@ export function HomeShowcase() {
         </div>
 
         {/* One-Time Setup & Onboarding Card */}
-        <RevealBlock delayMs={180}>
+        <RevealBlock delayMs={60}>
           <div className="liquid-glass-subtle flex flex-wrap items-center justify-between gap-4 rounded-3xl border-[#f3d59b]/25 p-5 sm:px-7">
             <div className="flex items-start gap-3.5">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#f3d59b]/35 bg-[#d4af37]/15 text-[#f3d59b]">
@@ -629,7 +629,7 @@ export function HomeShowcase() {
         </RevealBlock>
 
         {/* Compact FAQ Accordion */}
-        <RevealBlock delayMs={210} className="pt-2">
+        <RevealBlock delayMs={80} className="pt-2">
           <div className="liquid-glass rounded-[2rem] p-5 sm:p-7 space-y-4">
             <div className="space-y-1">
               <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-300">
@@ -728,7 +728,7 @@ export function HomeShowcase() {
                   tone: "border-sky-400/40 bg-sky-500/20 text-sky-200",
                 },
               ].map((item, idx) => (
-                <RevealBlock key={item.step} delayMs={120 + idx * 140}>
+                <RevealBlock key={item.step} delayMs={idx * 65}>
                   <div className="liquid-glass-subtle group h-full rounded-2xl p-6 space-y-3.5 transition-all duration-300 hover:-translate-y-1 hover:border-[#f3d59b]/35">
                     <div className="flex items-center gap-3">
                       <span
@@ -751,7 +751,7 @@ export function HomeShowcase() {
         </RevealBlock>
 
         {/* Interactive Luxury Registration & Login Vault */}
-        <RevealBlock delayMs={140}>
+        <RevealBlock delayMs={40}>
           <div className="luxury-vault luxury-vault-glow relative overflow-hidden rounded-[2.5rem] px-5 py-9 sm:p-14">
             <div className="mx-auto w-full max-w-2xl space-y-8">
               {/* Centered Luxury Header & Live Slug Preview */}

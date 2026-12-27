@@ -179,11 +179,11 @@ body {
 @keyframes fadeUpIn {
   from {
     opacity: 0;
-    transform: translate3d(0, 12px, 0) scale(0.985);
+    transform: translate3d(0, 8px, 0);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -267,22 +267,18 @@ body {
   animation: cardStaggerIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Scroll-triggered Luxury Reveals */
+/* Scroll-triggered Luxury Reveals — pure GPU opacity + subtle glide (no blur/scale stutter) */
 .reveal-card {
   opacity: 0;
-  transform: translate3d(0, 32px, 0) scale(0.97);
-  filter: blur(6px);
+  transform: translate3d(0, 14px, 0);
   transition:
-    opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.78s cubic-bezier(0.22, 1, 0.36, 1),
-    filter 0.72s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform, opacity, filter;
+    opacity 0.56s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.62s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .reveal-card[data-visible="true"] {
   opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
-  filter: blur(0);
+  transform: translate3d(0, 0, 0);
 }
 
 @keyframes goldPulseBorder {
@@ -317,7 +313,7 @@ body {
 .step-beam {
   transform-origin: left center;
   transform: scaleX(0);
-  transition: transform 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.25s;
+  transition: transform 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.1s;
 }
 
 .reveal-card[data-visible="true"] .step-beam {
