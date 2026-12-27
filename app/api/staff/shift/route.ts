@@ -14,7 +14,10 @@ export async function GET(req: NextRequest) {
 
     const auth = await verifyClubStaffOrOwnerPin(req, club.id);
     if (!auth.ok) {
-      return NextResponse.json({ error: "Invalid PIN" }, { status: 401 });
+      return NextResponse.json(
+        { error: auth.error || "Invalid PIN" },
+        { status: auth.locked ? 429 : 401 }
+      );
     }
 
     const shiftData = await getClubShiftData(club.id, club.created_at);
@@ -59,7 +62,10 @@ export async function POST(req: NextRequest) {
 
     const auth = await verifyClubStaffOrOwnerPin(req, club.id);
     if (!auth.ok) {
-      return NextResponse.json({ error: "Invalid PIN" }, { status: 401 });
+      return NextResponse.json(
+        { error: auth.error || "Invalid PIN" },
+        { status: auth.locked ? 429 : 401 }
+      );
     }
 
     const staffName =

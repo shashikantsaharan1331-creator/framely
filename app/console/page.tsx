@@ -36,13 +36,22 @@ export default function ManagementConsoleHubPage() {
               </div>
             </div>
 
-            <Link
-              href="/signup"
-              className="liquid-pill inline-flex items-center gap-1.5 rounded-full border-amber-400/35 bg-amber-500/15 px-4 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25"
-            >
-              <PlusCircle className="h-3.5 w-3.5" />
-              Onboard New Club (7-Day Trial)
-            </Link>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/login"
+                className="liquid-pill inline-flex items-center gap-1.5 rounded-full border-emerald-400/35 bg-emerald-500/15 px-4 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25"
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                Owner & Staff Login
+              </Link>
+              <Link
+                href="/signup"
+                className="liquid-pill inline-flex items-center gap-1.5 rounded-full border-amber-400/35 bg-amber-500/15 px-4 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25"
+              >
+                <PlusCircle className="h-3.5 w-3.5" />
+                Onboard New Club (7-Day Trial)
+              </Link>
+            </div>
           </div>
 
           <p className="mt-4 max-w-2xl text-sm leading-relaxed text-zinc-300">
@@ -168,7 +177,9 @@ export default function ManagementConsoleHubPage() {
             <Sparkles className="h-3.5 w-3.5 text-amber-300" />
             Installable PWA — Share → Add to Home Screen on iPhone or Android.
           </span>
-          <span className="font-mono text-zinc-300">/console</span>
+          <Link href="/admin" className="font-mono text-amber-300 hover:underline">
+            Super Admin (/admin) →
+          </Link>
         </footer>
       </div>
     </main>

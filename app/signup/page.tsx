@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Crown, Loader2, CheckCircle2, ArrowLeft, Sparkles } from "lucide-react";
+import { Crown, Loader2, CheckCircle2, ArrowLeft, Sparkles, Lock } from "lucide-react";
 import { fetchJson } from "@/lib/fetch-json";
 
 type SignupResult = {
@@ -19,14 +19,39 @@ type SignupResult = {
 
 export default function ClubSignupPage() {
   const [clubName, setClubName] = useState("");
+  const [ownerName, setOwnerName] = useState("");
+  const [ownerContact, setOwnerContact] = useState("");
+  const [password, setPassword] = useState("");
+  const [inviteCode, setInviteCode] = useState("");
   const [upiId, setUpiId] = useState("");
   const [workerPin, setWorkerPin] = useState("");
   const [ownerPin, setOwnerPin] = useState("");
   const [tableCount, setTableCount] = useState("2");
   const [hourlyRate, setHourlyRate] = useState("140");
+  const [allowPublicSignup, setAllowPublicSignup] = useState(true);
+  const [requiresInviteCode, setRequiresInviteCode] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<SignupResult | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchJson<{
+      allowPublicSignup?: boolean;
+      requiresInviteCode?: boolean;
+    }>("/api/auth/login", { cache: "no-store" }).then(({ ok, data }) => {
+      if (cancelled || !ok) return;
+      if (typeof data.allowPublicSignup === "boolean") {
+        setAllowPublicSignup(data.allowPublicSignup);
+      }
+      if (typeof data.requiresInviteCode === "boolean") {
+        setRequiresInviteCode(data.requiresInviteCode);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -38,6 +63,10 @@ export default function ClubSignupPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           clubName,
+          ownerName,
+          ownerContact,
+          password,
+          inviteCode,
           upiId,
           workerPin,
           ownerPin,
@@ -133,6 +162,25 @@ export default function ClubSignupPage() {
             </div>
 
             <div className="space-y-3 text-xs">
+              {(!allowPublicSignup || requiresInviteCode) && (
+                <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 p-3 space-y-2">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-200">
+                    <Lock className="h-3.5 w-3.5" />
+                    {allowPublicSignup
+                      ? "Invite Code Required"
+                      : "Invite-Only Registration"}
+                  </div>
+                  <input
+                    type="text"
+                    required
+                    value={inviteCode}
+                    onChange={(e) => setInviteCode(e.target.value)}
+                    placeholder="Enter Framely invite code"
+                    className="liquid-glass-subtle w-full rounded-xl px-3.5 py-2 text-sm text-white outline-none focus:border-amber-400/60"
+                  />
+                </div>
+              )}
+
               <label className="block space-y-1">
                 <span className="text-zinc-300">Club Name</span>
                 <input
@@ -143,6 +191,50 @@ export default function ClubSignupPage() {
                   value={clubName}
                   onChange={(e) => setClubName(e.target.value)}
                   placeholder="Royal Cue Lounge"
+                  className="liquid-glass-subtle w-full rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#f3d59b]/60"
+                />
+              </label>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block space-y-1">
+                  <span className="text-zinc-300">Owner Full Name</span>
+                  <input
+                    type="text"
+                    required
+                    minLength={2}
+                    maxLength={60}
+                    value={ownerName}
+                    onChange={(e) => setOwnerName(e.target.value)}
+                    placeholder="Rahul Sharma"
+                    className="liquid-glass-subtle w-full rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#f3d59b]/60"
+                  />
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-zinc-300">Owner Email or Mobile</span>
+                  <input
+                    type="text"
+                    required
+                    value={ownerContact}
+                    onChange={(e) => setOwnerContact(e.target.value)}
+                    placeholder="owner@club.com / 9876543210"
+                    className="liquid-glass-subtle w-full rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#f3d59b]/60"
+                  />
+                </label>
+              </div>
+
+              <label className="block space-y-1">
+                <span className="text-zinc-300">
+                  Owner Login Password (min 6 characters)
+                </span>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  maxLength={100}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Used to sign in at /login"
                   className="liquid-glass-subtle w-full rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#f3d59b]/60"
                 />
               </label>
@@ -237,6 +329,13 @@ export default function ClubSignupPage() {
               {busy && <Loader2 className="h-4 w-4 animate-spin" />}
               Create Club & Start 7-Day Trial
             </button>
+
+            <p className="text-center text-[11px] text-zinc-400">
+              Already launched your club?{" "}
+              <Link href="/login" className="font-semibold text-[#f3d59b] hover:underline">
+                Sign in at /login →
+              </Link>
+            </p>
           </form>
         )}
       </div>

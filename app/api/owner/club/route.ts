@@ -56,8 +56,8 @@ export async function PATCH(req: NextRequest) {
     const auth = await verifyClubStaffOrOwnerPin(req, club.id, true);
     if (!auth.ok) {
       return NextResponse.json(
-        { error: "Owner PIN required to update club settings" },
-        { status: 401 }
+        { error: auth.error || "Owner PIN required to update club settings" },
+        { status: auth.locked ? 429 : 401 }
       );
     }
 

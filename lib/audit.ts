@@ -14,7 +14,9 @@ export type AuditAction =
   | "club_config_updated"
   | "pricing_rules_updated"
   | "club_subscription_updated"
-  | "shift_closed";
+  | "shift_closed"
+  | "auth_failed_attempt"
+  | "platform_settings_updated";
 
 export async function logAuditEvent({
   sessionId,

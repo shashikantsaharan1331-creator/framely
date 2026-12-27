@@ -206,9 +206,11 @@ function getLocalTodayString() {
 
 export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
   const storageKey = `framely_owner_pin_${clubKey || "default"}`;
+  const tokenStorageKey = `framely_owner_token_${clubKey || "default"}`;
   const [pinInput, setPinInput] = useState("");
   const pinInputRef = useRef<HTMLInputElement>(null);
   const [pin, setPin] = useState<string | null>(null);
+  const [ownerToken, setOwnerToken] = useState<string | null>(null);
   const [authError, setAuthError] = useState("");
   const [loadError, setLoadError] = useState("");
   const [unlocking, setUnlocking] = useState(false);
@@ -266,6 +268,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
   const [planSaving, setPlanSaving] = useState(false);
   const [newWorkerPin, setNewWorkerPin] = useState("");
   const [newOwnerPin, setNewOwnerPin] = useState("");
+  const [newOwnerPassword, setNewOwnerPassword] = useState("");
   const [planNotice, setPlanNotice] = useState("");
 
   // WhatsApp Retention Broadcast state
@@ -274,11 +277,23 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
   );
   const [sentKeys, setSentKeys] = useState<string[]>([]);
 
+  function getAuthHeaders(
+    overridePin?: string | null,
+    overrideToken?: string | null
+  ): Record<string, string> {
+    const t = overrideToken !== undefined ? overrideToken : ownerToken;
+    const p = overridePin !== undefined ? overridePin : pin;
+    if (t) return { "x-owner-token": t };
+    if (p) return { "x-owner-pin": p };
+    return {};
+  }
+
   const loadSummary = useCallback(
     async (
-      activePin: string,
+      activePin: string | null,
       activeRange: RangeMode,
-      activeDate: string
+      activeDate: string,
+      activeToken?: string | null
     ): Promise<boolean> => {
       setRefreshing(true);
       try {
@@ -289,19 +304,33 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
         if (clubKey) {
           params.set("clubKey", clubKey);
         }
+        const headers: Record<string, string> = activeToken
+          ? { "x-owner-token": activeToken }
+          : activePin
+          ? { "x-owner-pin": activePin }
+          : {};
         const { ok, status, data: resData } = await fetchJson<OwnerResponse>(
           `/api/owner/summary?${params.toString()}`,
           {
-            headers: { "x-owner-pin": activePin },
+            headers,
             cache: "no-store",
           }
         );
 
-        if (status === 401) {
-          sessionStorage.removeItem(storageKey);
-          setPin(null);
-          setPinInput("");
-          setAuthError("Wrong Owner PIN. Please try again.");
+        if (status === 401 || status === 429) {
+          if (status === 401) {
+            sessionStorage.removeItem(storageKey);
+            sessionStorage.removeItem(tokenStorageKey);
+            setPin(null);
+            setOwnerToken(null);
+            setPinInput("");
+          }
+          setAuthError(
+            resData.error ||
+              (status === 429
+                ? "Too many wrong PIN attempts. Please wait."
+                : "Wrong Owner PIN. Please try again.")
+          );
           setTimeout(() => pinInputRef.current?.focus(), 0);
           return false;
         }
@@ -330,7 +359,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
         setRefreshing(false);
       }
     },
-    [clubKey, storageKey]
+    [clubKey, storageKey, tokenStorageKey]
   );
 
   useEffect(() => {
@@ -339,27 +368,31 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
       const todayStr = getLocalTodayString();
       setSelectedDate(todayStr);
       setNowMs(Date.now());
-      const saved = sessionStorage.getItem(storageKey);
-      if (!saved) return;
-      void loadSummary(saved, "today", todayStr).then((verified) => {
-        if (!cancelled && verified) {
-          setPin(saved);
+      const savedToken = sessionStorage.getItem(tokenStorageKey);
+      const savedPin = sessionStorage.getItem(storageKey);
+      if (!savedToken && !savedPin) return;
+      void loadSummary(savedPin, "today", todayStr, savedToken).then(
+        (verified) => {
+          if (!cancelled && verified) {
+            if (savedToken) setOwnerToken(savedToken);
+            if (savedPin) setPin(savedPin);
+          }
         }
-      });
+      );
     }, 0);
     return () => {
       cancelled = true;
       clearTimeout(restore);
     };
-  }, [storageKey, loadSummary]);
+  }, [storageKey, tokenStorageKey, loadSummary]);
 
   useEffect(() => {
-    if (!pin) return;
+    if (!pin && !ownerToken) return;
     const initial = setTimeout(() => {
-      void loadSummary(pin, range, selectedDate);
+      void loadSummary(pin, range, selectedDate, ownerToken);
     }, 0);
     const poll = setInterval(() => {
-      void loadSummary(pin, range, selectedDate);
+      void loadSummary(pin, range, selectedDate, ownerToken);
     }, 10000);
     const tick = setInterval(() => setNowMs(Date.now()), 1000);
     return () => {
@@ -367,7 +400,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
       clearInterval(poll);
       clearInterval(tick);
     };
-  }, [pin, range, selectedDate, loadSummary]);
+  }, [pin, ownerToken, range, selectedDate, loadSummary]);
 
   async function handleUnlock(e: React.FormEvent) {
     e.preventDefault();
@@ -402,7 +435,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
 
   async function handleSaveTable(e: React.FormEvent) {
     e.preventDefault();
-    if (!pin) return;
+    if (!pin && !ownerToken) return;
     setSavingTable(true);
     setModalError("");
 
@@ -412,7 +445,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
         method: isEdit ? "PATCH" : "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-owner-pin": pin,
+          ...getAuthHeaders(),
         },
         body: JSON.stringify(
           isEdit
@@ -436,7 +469,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
       }
 
       setTableModalOpen(false);
-      await loadSummary(pin, range, selectedDate);
+      await loadSummary(pin, range, selectedDate, ownerToken);
     } catch (e: unknown) {
       setModalError(e instanceof Error ? e.message : "Failed to save table");
     } finally {
@@ -445,7 +478,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
   }
 
   async function handleDeleteTable() {
-    if (!pin || !editingTable) return;
+    if ((!pin && !ownerToken) || !editingTable) return;
     setSavingTable(true);
     setModalError("");
 
@@ -454,7 +487,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
         method: "DELETE",
         headers: {
           "Content-Type": "application/json",
-          "x-owner-pin": pin,
+          ...getAuthHeaders(),
         },
         body: JSON.stringify({ tableId: editingTable.tableId }),
       });
@@ -465,7 +498,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
       }
 
       setTableModalOpen(false);
-      await loadSummary(pin, range, selectedDate);
+      await loadSummary(pin, range, selectedDate, ownerToken);
     } catch (e: unknown) {
       setModalError(
         e instanceof Error ? e.message : "Failed to remove table"
@@ -550,7 +583,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          "x-owner-pin": pin,
+          ...getAuthHeaders(),
         },
         body: JSON.stringify({
           clubId: data?.club?.id,
@@ -564,7 +597,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
         return;
       }
       setUpiModalOpen(false);
-      await loadSummary(pin, range, selectedDate);
+      await loadSummary(pin, range, selectedDate, ownerToken);
     } catch (err: unknown) {
       setUpiError(
         err instanceof Error ? err.message : "Failed to save UPI settings"
@@ -582,7 +615,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
 
   async function handleSaveClubName(e: React.FormEvent) {
     e.preventDefault();
-    if (!pin) return;
+    if (!pin && !ownerToken) return;
     const cleaned = clubNameInput.trim();
     if (!cleaned) {
       setClubNameError("Club name is required.");
@@ -596,7 +629,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          "x-owner-pin": pin,
+          ...getAuthHeaders(),
         },
         body: JSON.stringify({
           clubId: data?.club?.id,
@@ -609,7 +642,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
         return;
       }
       setClubNameModalOpen(false);
-      await loadSummary(pin, range, selectedDate);
+      await loadSummary(pin, range, selectedDate, ownerToken);
     } catch (err: unknown) {
       setClubNameError(
         err instanceof Error ? err.message : "Failed to update club name"
@@ -633,7 +666,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
 
   async function handleSavePricing(e: React.FormEvent) {
     e.preventDefault();
-    if (!pin) return;
+    if (!pin && !ownerToken) return;
     setPricingSaving(true);
     setPricingError("");
 
@@ -642,7 +675,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          "x-owner-pin": pin,
+          ...getAuthHeaders(),
         },
         body: JSON.stringify({
           clubId: data?.club?.id,
@@ -662,7 +695,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
         return;
       }
       setPricingModalOpen(false);
-      await loadSummary(pin, range, selectedDate);
+      await loadSummary(pin, range, selectedDate, ownerToken);
     } catch (err: unknown) {
       setPricingError(
         err instanceof Error ? err.message : "Failed to save pricing rules"
@@ -673,7 +706,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
   }
 
   async function handleUpdatePlanOrPins(payload: Record<string, unknown>) {
-    if (!pin) return;
+    if (!pin && !ownerToken) return;
     setPlanSaving(true);
     setPlanNotice("");
     try {
@@ -681,7 +714,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          "x-owner-pin": pin,
+          ...getAuthHeaders(),
         },
         body: JSON.stringify({
           clubId: data?.club?.id,
@@ -699,18 +732,20 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
         setNewOwnerPin("");
       }
       if (typeof payload.workerPin === "string") setNewWorkerPin("");
-      setPlanNotice("Settings updated cleanly.");
+      if (typeof payload.ownerPassword === "string") setNewOwnerPassword("");
+      setPlanNotice("Security settings updated cleanly.");
       await loadSummary(
         typeof payload.ownerPin === "string" ? payload.ownerPin : pin,
         range,
-        selectedDate
+        selectedDate,
+        ownerToken
       );
     } finally {
       setPlanSaving(false);
     }
   }
 
-  if (!pin) {
+  if (!pin && !ownerToken) {
     return (
       <main className="snooker-baize-bg relative flex min-h-screen items-center justify-center overflow-hidden p-6 text-white">
         <form
@@ -761,6 +796,13 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
             )}
             Unlock Owner View
           </button>
+
+          <p className="text-center text-[11px] text-zinc-400">
+            Forgot PIN or opening from a new device?{" "}
+            <Link href="/login" className="font-semibold text-amber-300 hover:underline">
+              Sign in at /login →
+            </Link>
+          </p>
         </form>
       </main>
     );
@@ -880,7 +922,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
             </button>
             <button
               type="button"
-              onClick={() => void loadSummary(pin, range, selectedDate)}
+              onClick={() => void loadSummary(pin, range, selectedDate, ownerToken)}
               className="liquid-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-zinc-200 hover:bg-white/10"
             >
               <RefreshCw
@@ -894,7 +936,9 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
               type="button"
               onClick={() => {
                 sessionStorage.removeItem(storageKey);
+                sessionStorage.removeItem(tokenStorageKey);
                 setPin(null);
+                setOwnerToken(null);
                 setPinInput("");
               }}
               className="liquid-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-zinc-200 hover:bg-white/10"
@@ -904,6 +948,14 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
             </button>
           </div>
         </header>
+
+        {sub && !sub.isActiveOrTrial && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rose-400/40 bg-rose-500/15 px-4 py-3 text-xs text-rose-100">
+            <span>
+              Subscription status is <strong className="uppercase">{sub.planStatus}</strong>. New player sessions and table additions are paused until activated by Framely Admin.
+            </span>
+          </div>
+        )}
 
         {/* Range & Date Filter Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1927,42 +1979,20 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-zinc-400">Trial Ends</span>
+                  <span className="text-zinc-400">Trial / Billing Window</span>
                   <span className="font-mono text-zinc-200">
                     {formatDateTime(sub.trialEndsAt)} ({sub.daysLeft} days left)
                   </span>
                 </div>
-                <div className="flex gap-2 pt-2">
-                  <button
-                    type="button"
-                    disabled={planSaving}
-                    onClick={() =>
-                      void handleUpdatePlanOrPins({
-                        planStatus: "trial",
-                        extendTrialDays: 7,
-                      })
-                    }
-                    className="liquid-pill flex-1 rounded-xl py-2 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/15"
-                  >
-                    +7 Days Trial
-                  </button>
-                  <button
-                    type="button"
-                    disabled={planSaving}
-                    onClick={() =>
-                      void handleUpdatePlanOrPins({ planStatus: "active" })
-                    }
-                    className="flex-1 rounded-xl border border-emerald-300/40 bg-emerald-500/25 py-2 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/35"
-                  >
-                    Activate Pro Plan
-                  </button>
-                </div>
+                <p className="pt-1 text-[11px] text-zinc-400">
+                  Plan activation and extensions are managed by Framely Admin.
+                </p>
               </div>
             )}
 
             <div className="liquid-glass-subtle space-y-3 rounded-2xl p-4">
               <p className="text-xs font-semibold text-zinc-200">
-                Update Club 4-Digit PINs (Optional)
+                Update Club 4-Digit PINs & Password (Optional)
               </p>
               <div className="grid grid-cols-2 gap-2.5">
                 <input
@@ -1992,10 +2022,19 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
                   className="liquid-glass-subtle rounded-xl px-3 py-2 text-center font-mono text-sm text-white outline-none"
                 />
               </div>
+              <input
+                type="password"
+                minLength={6}
+                value={newOwnerPassword}
+                onChange={(e) => setNewOwnerPassword(e.target.value)}
+                placeholder="New Owner Login Password (min 6 chars)"
+                className="liquid-glass-subtle w-full rounded-xl px-3 py-2 text-xs text-white outline-none"
+              />
               <button
                 type="button"
                 disabled={
-                  planSaving || (!newWorkerPin && !newOwnerPin)
+                  planSaving ||
+                  (!newWorkerPin && !newOwnerPin && newOwnerPassword.length < 6)
                 }
                 onClick={() =>
                   void handleUpdatePlanOrPins({
@@ -2005,11 +2044,14 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
                     ...(newOwnerPin.length === 4
                       ? { ownerPin: newOwnerPin }
                       : {}),
+                    ...(newOwnerPassword.length >= 6
+                      ? { ownerPassword: newOwnerPassword }
+                      : {}),
                   })
                 }
                 className="w-full rounded-xl border border-amber-300/35 bg-amber-500/20 py-2 text-xs font-bold text-amber-200 disabled:opacity-40"
               >
-                Save New PINs
+                Save Security Settings
               </button>
             </div>
 

@@ -93,6 +93,10 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
     name: string;
     slug: string;
   } | null>(null);
+  const [subscription, setSubscription] = useState<{
+    planStatus: string;
+    isActiveOrTrial: boolean;
+  } | null>(null);
   const [tables, setTables] = useState<TableRow[]>([]);
   const [nowMs, setNowMs] = useState<number>(0);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -141,6 +145,7 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
         const q = clubKey ? `?clubKey=${encodeURIComponent(clubKey)}` : "";
         const { ok, status, data } = await fetchJson<{
           club?: { id: string; name: string; slug: string };
+          subscription?: { planStatus: string; isActiveOrTrial: boolean };
           tables?: TableRow[];
           lanOrigin?: string | null;
           serverNow?: string;
@@ -149,11 +154,18 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
           cache: "no-store",
         });
 
-        if (status === 401) {
-          sessionStorage.removeItem(storageKey);
-          setPin(null);
-          setPinInput("");
-          setAuthError("Wrong PIN. Please try again.");
+        if (status === 401 || status === 429) {
+          if (status === 401) {
+            sessionStorage.removeItem(storageKey);
+            setPin(null);
+            setPinInput("");
+          }
+          setAuthError(
+            data.error ||
+              (status === 429
+                ? "Too many wrong PIN attempts. Please wait."
+                : "Wrong PIN. Please try again.")
+          );
           setTimeout(() => pinInputRef.current?.focus(), 0);
           return false;
         }
@@ -166,6 +178,7 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
         }
 
         if (data.club) setClubInfo(data.club);
+        if (data.subscription) setSubscription(data.subscription);
         setTables(data.tables ?? []);
         setNowMs(
           data.serverNow ? new Date(data.serverNow).getTime() : Date.now()
@@ -498,6 +511,13 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
             )}
             Unlock Dashboard
           </button>
+
+          <p className="text-center text-[11px] text-zinc-400">
+            Wrong club or need owner login?{" "}
+            <Link href="/login" className="font-semibold text-emerald-300 hover:underline">
+              Club Portal (/login) →
+            </Link>
+          </p>
         </form>
       </main>
     );
@@ -649,6 +669,15 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
             </button>
           </div>
         </header>
+
+        {subscription && !subscription.isActiveOrTrial && (
+          <div className="flex items-center gap-2 rounded-2xl border border-rose-400/40 bg-rose-500/15 px-4 py-3 text-xs text-rose-100">
+            <AlertCircle className="h-4 w-4 shrink-0 text-rose-300" />
+            <span>
+              Club subscription is <strong className="uppercase">{subscription.planStatus}</strong>. Starting new tables is blocked; existing active tables can still be stopped and settled.
+            </span>
+          </div>
+        )}
 
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="liquid-glass-subtle rounded-2xl p-4">

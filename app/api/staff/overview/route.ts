@@ -19,7 +19,10 @@ export async function GET(req: NextRequest) {
 
   const auth = await verifyClubStaffOrOwnerPin(req, club.id);
   if (!auth.ok) {
-    return NextResponse.json({ error: "Invalid PIN" }, { status: 401 });
+    return NextResponse.json(
+      { error: auth.error || "Invalid PIN" },
+      { status: auth.locked ? 429 : 401 }
+    );
   }
 
   const config = await getClubMetaConfig(club.id, club.name, club.created_at);

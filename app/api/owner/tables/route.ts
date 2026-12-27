@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { verifyClubStaffOrOwnerPin } from "@/lib/staff-auth";
-import { resolveClub } from "@/lib/club-config";
+import { getClubMetaConfig, resolveClub } from "@/lib/club-config";
 
 export async function POST(req: NextRequest) {
   try {
@@ -35,8 +35,19 @@ export async function POST(req: NextRequest) {
     const auth = await verifyClubStaffOrOwnerPin(req, club.id, true);
     if (!auth.ok) {
       return NextResponse.json(
-        { error: "Owner PIN required to add tables" },
-        { status: 401 }
+        { error: auth.error || "Owner PIN required to add tables" },
+        { status: auth.locked ? 429 : 401 }
+      );
+    }
+
+    const config = await getClubMetaConfig(club.id, club.name, club.created_at);
+    if (!config.subscription.isActiveOrTrial) {
+      return NextResponse.json(
+        {
+          error:
+            "Club trial or subscription has expired. Contact Framely Admin to renew before adding tables.",
+        },
+        { status: 402 }
       );
     }
 

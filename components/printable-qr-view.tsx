@@ -48,11 +48,18 @@ export function PrintableQrView({ clubKey }: { clubKey?: string }) {
           cache: "no-store",
         });
 
-        if (status === 401) {
-          sessionStorage.removeItem(storageKey);
-          setPin(null);
-          setPinInput("");
-          setAuthError("Wrong PIN. Please try again.");
+        if (status === 401 || status === 429) {
+          if (status === 401) {
+            sessionStorage.removeItem(storageKey);
+            setPin(null);
+            setPinInput("");
+          }
+          setAuthError(
+            data.error ||
+              (status === 429
+                ? "Too many wrong PIN attempts. Please wait."
+                : "Wrong PIN. Please try again.")
+          );
           setTimeout(() => pinInputRef.current?.focus(), 0);
           return false;
         }

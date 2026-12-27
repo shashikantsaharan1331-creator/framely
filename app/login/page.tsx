@@ -1,0 +1,362 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Crown,
+  KeyRound,
+  Loader2,
+  Lock,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
+import { fetchJson } from "@/lib/fetch-json";
+
+type PublicClubChoice = {
+  id: string;
+  name: string;
+  slug: string;
+  planStatus: string;
+};
+
+type OwnerLoginClub = {
+  id: string;
+  name: string;
+  slug: string;
+  ownerToken: string;
+  ownerRoute: string;
+  staffRoute: string;
+  qrRoute: string;
+};
+
+export default function ClubLoginPage() {
+  const router = useRouter();
+  const [mode, setMode] = useState<"owner" | "staff">("owner");
+  const [clubs, setClubs] = useState<PublicClubChoice[]>([]);
+  const [allowPublicSignup, setAllowPublicSignup] = useState(true);
+
+  // Owner login state
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
+  const [ownedClubs, setOwnedClubs] = useState<OwnerLoginClub[] | null>(null);
+
+  // Staff login state
+  const [selectedClubKey, setSelectedClubKey] = useState("");
+  const [staffPin, setStaffPin] = useState("");
+
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchJson<{
+      clubs?: PublicClubChoice[];
+      allowPublicSignup?: boolean;
+    }>("/api/auth/login", { cache: "no-store" }).then(({ ok, data }) => {
+      if (cancelled || !ok) return;
+      const list = data.clubs ?? [];
+      setClubs(list);
+      if (list[0]) setSelectedClubKey(list[0].slug);
+      if (typeof data.allowPublicSignup === "boolean") {
+        setAllowPublicSignup(data.allowPublicSignup);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function handleOwnerSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const { ok, data } = await fetchJson<{
+        clubs?: OwnerLoginClub[];
+        route?: string;
+      }>("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "owner",
+          identifier: identifier.trim(),
+          password,
+        }),
+      });
+      if (!ok || !data.clubs?.length) {
+        setError(data.error || "Sign in failed");
+        return;
+      }
+
+      for (const c of data.clubs) {
+        sessionStorage.setItem(`framely_owner_token_${c.slug}`, c.ownerToken);
+      }
+
+      if (data.clubs.length === 1) {
+        router.push(data.clubs[0].ownerRoute);
+        return;
+      }
+      setOwnedClubs(data.clubs);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Sign in failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleStaffSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const cleaned = staffPin.replace(/\D/g, "").slice(0, 4);
+    if (!selectedClubKey || cleaned.length !== 4) {
+      setError("Select your club and enter your 4-digit Staff PIN.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const { ok, data } = await fetchJson<{
+        club?: { slug: string };
+        route?: string;
+      }>("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "staff",
+          clubKey: selectedClubKey,
+          pin: cleaned,
+        }),
+      });
+      if (!ok || !data.club) {
+        setStaffPin("");
+        setError(data.error || "Wrong Staff PIN");
+        return;
+      }
+      sessionStorage.setItem(`framely_staff_pin_${data.club.slug}`, cleaned);
+      router.push(data.route || `/c/${data.club.slug}/staff`);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Staff sign in failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="snooker-baize-bg relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10 text-white sm:px-6">
+      <div className="w-full max-w-md space-y-5 animate-fade-up">
+        <div className="flex items-center justify-between gap-2">
+          <Link
+            href="/console"
+            className="liquid-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-zinc-200 hover:bg-white/10"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Console Hub
+          </Link>
+          {allowPublicSignup && (
+            <Link
+              href="/signup"
+              className="brass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-[#f8e6bd] hover:brightness-110"
+            >
+              Launch New Club →
+            </Link>
+          )}
+        </div>
+
+        {ownedClubs ? (
+          <section className="luxury-vault space-y-4 rounded-[2rem] p-6">
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f3d59b]">
+                Signed In
+              </p>
+              <h1 className="font-luxury text-2xl font-semibold">
+                Select Your Club
+              </h1>
+            </div>
+            <div className="space-y-2.5">
+              {ownedClubs.map((c) => (
+                <Link
+                  key={c.id}
+                  href={c.ownerRoute}
+                  className="liquid-glass-subtle flex items-center justify-between rounded-2xl px-4 py-3.5 transition hover:border-amber-400/50"
+                >
+                  <div>
+                    <p className="font-semibold text-white">{c.name}</p>
+                    <p className="font-mono text-[11px] text-zinc-400">
+                      /{c.slug}
+                    </p>
+                  </div>
+                  <ArrowRight className="h-4 w-4 text-[#f3d59b]" />
+                </Link>
+              ))}
+            </div>
+          </section>
+        ) : (
+          <section className="luxury-vault space-y-5 rounded-[2rem] p-6 sm:p-7">
+            <div className="flex items-center gap-3">
+              <span className="flex h-11 w-11 items-center justify-center rounded-full border border-[#f3d59b]/40 bg-emerald-600/30">
+                <Lock className="h-5 w-5 text-[#f3d59b]" />
+              </span>
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#f3d59b]">
+                  Framely Portal
+                </p>
+                <h1 className="font-luxury text-2xl font-semibold">
+                  Club Sign In
+                </h1>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-white/10 bg-black/30 p-1 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("owner");
+                  setError("");
+                }}
+                className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 transition ${
+                  mode === "owner"
+                    ? "bg-gradient-to-r from-[#d4af37] to-[#e5c158] text-zinc-950 shadow"
+                    : "text-zinc-300 hover:text-white"
+                }`}
+              >
+                <Crown className="h-3.5 w-3.5" />
+                Business Owner
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("staff");
+                  setError("");
+                }}
+                className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 transition ${
+                  mode === "staff"
+                    ? "bg-gradient-to-r from-emerald-500 to-teal-400 text-emerald-950 shadow"
+                    : "text-zinc-300 hover:text-white"
+                }`}
+              >
+                <Users className="h-3.5 w-3.5" />
+                Counter Staff
+              </button>
+            </div>
+
+            {mode === "owner" ? (
+              <form onSubmit={handleOwnerSubmit} className="space-y-3.5 text-xs">
+                <label className="block space-y-1">
+                  <span className="text-zinc-300">
+                    Registered Email, Mobile, or Club Slug
+                  </span>
+                  <input
+                    type="text"
+                    required
+                    value={identifier}
+                    onChange={(e) => setIdentifier(e.target.value)}
+                    placeholder="owner@club.com or 9876543210"
+                    className="liquid-glass-subtle w-full rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#f3d59b]/60"
+                  />
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-zinc-300">Owner Password</span>
+                  <input
+                    type="password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Enter your password"
+                    className="liquid-glass-subtle w-full rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#f3d59b]/60"
+                  />
+                </label>
+
+                {error && (
+                  <p className="rounded-xl border border-rose-400/30 bg-rose-500/15 px-3 py-2 text-xs text-rose-200">
+                    {error}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="glass-shimmer flex w-full items-center justify-center gap-2 rounded-2xl border border-[#f3d59b]/50 bg-gradient-to-r from-[#d4af37] to-[#c99b2e] py-3.5 text-sm font-bold text-zinc-950 disabled:opacity-50"
+                >
+                  {busy ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <ShieldCheck className="h-4 w-4" />
+                  )}
+                  Sign In to Owner Vault
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleStaffSubmit} className="space-y-3.5 text-xs">
+                <label className="block space-y-1">
+                  <span className="text-zinc-300">Select Your Club</span>
+                  <select
+                    value={selectedClubKey}
+                    onChange={(e) => setSelectedClubKey(e.target.value)}
+                    required
+                    className="liquid-glass-subtle w-full rounded-xl bg-zinc-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-400/60"
+                  >
+                    {clubs.length === 0 ? (
+                      <option value="">Loading clubs…</option>
+                    ) : (
+                      clubs.map((c) => (
+                        <option key={c.id} value={c.slug}>
+                          {c.name} ({c.slug})
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-zinc-300">4-Digit Staff PIN</span>
+                  <input
+                    type="password"
+                    inputMode="numeric"
+                    pattern="\d{4}"
+                    maxLength={4}
+                    required
+                    value={staffPin}
+                    onChange={(e) =>
+                      setStaffPin(e.target.value.replace(/\D/g, "").slice(0, 4))
+                    }
+                    placeholder="••••"
+                    className="liquid-glass-subtle w-full rounded-xl px-4 py-3 text-center font-mono text-xl tracking-[0.5em] text-white outline-none focus:border-emerald-400/60"
+                  />
+                </label>
+
+                {error && (
+                  <p className="rounded-xl border border-rose-400/30 bg-rose-500/15 px-3 py-2 text-xs text-rose-200">
+                    {error}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="glass-shimmer flex w-full items-center justify-center gap-2 rounded-2xl border border-emerald-300/40 bg-gradient-to-r from-emerald-500 to-teal-400 py-3.5 text-sm font-bold text-emerald-950 disabled:opacity-50"
+                >
+                  {busy ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <KeyRound className="h-4 w-4" />
+                  )}
+                  Open Counter Staff Console
+                </button>
+              </form>
+            )}
+
+            <div className="border-t border-white/10 pt-3 text-center text-[11px] text-zinc-400">
+              Platform creator?{" "}
+              <Link href="/admin" className="text-[#f3d59b] hover:underline">
+                Open Super Admin →
+              </Link>
+            </div>
+          </section>
+        )}
+      </div>
+    </main>
+  );
+}

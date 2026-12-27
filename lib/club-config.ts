@@ -1,7 +1,7 @@
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { DEFAULT_PRICING_RULES, type PricingRules } from "@/lib/billing";
 
-export type PlanStatus = "trial" | "active" | "expired";
+export type PlanStatus = "trial" | "active" | "expired" | "suspended";
 
 export type ClubSubscription = {
   planStatus: PlanStatus;
@@ -10,11 +10,19 @@ export type ClubSubscription = {
   isActiveOrTrial: boolean;
 };
 
+export type ClubOwnerContact = {
+  ownerName?: string;
+  email?: string;
+  phone?: string;
+  passwordHash?: string;
+};
+
 export type ClubMetaConfig = {
   slug: string;
   pricing: PricingRules;
   tablePricing: Record<string, Partial<PricingRules>>;
   subscription: ClubSubscription;
+  ownerContact?: ClubOwnerContact;
 };
 
 export function slugifyClubName(name: string): string {
@@ -130,10 +138,29 @@ export async function getClubMetaConfig(
         pricing?: Partial<PricingRules>;
         planStatus?: PlanStatus;
         trialEndsAt?: string;
+        ownerName?: string;
+        email?: string;
+        phone?: string;
+        passwordHash?: string;
       };
       if (payload.clubId !== clubId) continue;
 
       if (payload.slug) result.slug = payload.slug;
+
+      if (
+        payload.ownerName ||
+        payload.email ||
+        payload.phone ||
+        payload.passwordHash
+      ) {
+        result.ownerContact = {
+          ...(result.ownerContact ?? {}),
+          ...(payload.ownerName ? { ownerName: payload.ownerName } : {}),
+          ...(payload.email ? { email: payload.email } : {}),
+          ...(payload.phone ? { phone: payload.phone } : {}),
+          ...(payload.passwordHash ? { passwordHash: payload.passwordHash } : {}),
+        };
+      }
 
       if (payload.pricing) {
         if (payload.tableId) {
@@ -184,4 +211,24 @@ export function getEffectiveTablePricing(
     ...config.pricing,
     ...(config.tablePricing[tableId] ?? {}),
   };
+}
+
+export async function listAllClubsWithMeta() {
+  const { data: clubs } = await supabaseAdmin
+    .from("clubs")
+    .select("id, name, upi_id, worker_pin_hash, owner_pin_hash, created_at")
+    .order("created_at", { ascending: true });
+
+  const list = clubs ?? [];
+  const enriched = await Promise.all(
+    list.map(async (club) => {
+      const meta = await getClubMetaConfig(
+        club.id,
+        club.name,
+        club.created_at
+      );
+      return { club, meta };
+    })
+  );
+  return enriched;
 }

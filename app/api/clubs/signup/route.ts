@@ -3,7 +3,8 @@ import { supabaseAdmin } from "@/lib/supabase-admin";
 import { hashPin } from "@/lib/staff-auth";
 import { isValidUpiId } from "@/lib/upi";
 import { logAuditEvent } from "@/lib/audit";
-import { slugifyClubName } from "@/lib/club-config";
+import { listAllClubsWithMeta, slugifyClubName } from "@/lib/club-config";
+import { getPlatformSettings, hashPassword } from "@/lib/security";
 
 export async function POST(req: Request) {
   try {
@@ -14,6 +15,10 @@ export async function POST(req: Request) {
       ownerPin?: unknown;
       tableCount?: unknown;
       hourlyRate?: unknown;
+      ownerName?: unknown;
+      ownerContact?: unknown;
+      password?: unknown;
+      inviteCode?: unknown;
     };
     try {
       body = await req.json();
@@ -21,8 +26,37 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
     }
 
+    const platform = await getPlatformSettings();
+    const inviteCode =
+      typeof body.inviteCode === "string" ? body.inviteCode.trim() : "";
+
+    if (!platform.allowPublicSignup) {
+      if (!platform.signupInviteCode || inviteCode !== platform.signupInviteCode) {
+        return NextResponse.json(
+          {
+            error:
+              "New club registrations are currently invite-only. Please enter a valid invite code or contact Framely support.",
+          },
+          { status: 403 }
+        );
+      }
+    } else if (
+      platform.signupInviteCode &&
+      inviteCode !== platform.signupInviteCode
+    ) {
+      return NextResponse.json(
+        { error: "Valid invite code is required to create a club." },
+        { status: 403 }
+      );
+    }
+
     const clubName = typeof body.clubName === "string" ? body.clubName.trim() : "";
     const upiId = typeof body.upiId === "string" ? body.upiId.trim() : "";
+    const ownerName =
+      typeof body.ownerName === "string" ? body.ownerName.trim() : "";
+    const rawContact =
+      typeof body.ownerContact === "string" ? body.ownerContact.trim() : "";
+    const password = typeof body.password === "string" ? body.password : "";
     const workerPin =
       typeof body.workerPin === "string" ? body.workerPin.replace(/\D/g, "") : "";
     const ownerPin =
@@ -30,9 +64,31 @@ export async function POST(req: Request) {
     const tableCount = Math.min(20, Math.max(1, Number(body.tableCount ?? 2)));
     const hourlyRate = Number(body.hourlyRate ?? 140);
 
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawContact);
+    const phoneDigits = rawContact.replace(/\D/g, "");
+    const isPhone = !isEmail && phoneDigits.length >= 10 && phoneDigits.length <= 15;
+
     if (clubName.length < 2 || clubName.length > 80) {
       return NextResponse.json(
         { error: "Club name must be 2 to 80 characters" },
+        { status: 400 }
+      );
+    }
+    if (ownerName.length < 2 || ownerName.length > 60) {
+      return NextResponse.json(
+        { error: "Owner name must be 2 to 60 characters" },
+        { status: 400 }
+      );
+    }
+    if (!isEmail && !isPhone) {
+      return NextResponse.json(
+        { error: "Enter a valid owner email address or 10–15 digit mobile number" },
+        { status: 400 }
+      );
+    }
+    if (password.length < 6 || password.length > 100) {
+      return NextResponse.json(
+        { error: "Owner login password must be at least 6 characters" },
         { status: 400 }
       );
     }
@@ -58,6 +114,29 @@ export async function POST(req: Request) {
       return NextResponse.json(
         { error: "Hourly rate must be a positive number" },
         { status: 400 }
+      );
+    }
+
+    const emailValue = isEmail ? rawContact.toLowerCase() : undefined;
+    const phoneValue = isPhone ? phoneDigits : undefined;
+
+    const existingClubs = await listAllClubsWithMeta();
+    const duplicate = existingClubs.find(({ meta }) => {
+      if (emailValue && meta.ownerContact?.email?.toLowerCase() === emailValue) {
+        return true;
+      }
+      if (phoneValue && meta.ownerContact?.phone === phoneValue) {
+        return true;
+      }
+      return false;
+    });
+    if (duplicate) {
+      return NextResponse.json(
+        {
+          error:
+            "An account with this email or mobile number already exists. Sign in at /login.",
+        },
+        { status: 409 }
       );
     }
 
@@ -93,6 +172,10 @@ export async function POST(req: Request) {
         slug: uniqueSlug,
         planStatus: "trial",
         trialEndsAt,
+        ownerName,
+        ...(emailValue ? { email: emailValue } : {}),
+        ...(phoneValue ? { phone: phoneValue } : {}),
+        passwordHash: hashPassword(password),
       }),
     });
 

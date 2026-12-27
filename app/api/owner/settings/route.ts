@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { hashPin, verifyClubStaffOrOwnerPin } from "@/lib/staff-auth";
 import { logAuditEvent } from "@/lib/audit";
-import { resolveClub, type PlanStatus } from "@/lib/club-config";
+import { resolveClub } from "@/lib/club-config";
 import type { PricingRules } from "@/lib/billing";
+import { hashPassword } from "@/lib/security";
 
 export async function PATCH(req: NextRequest) {
   try {
@@ -12,10 +13,9 @@ export async function PATCH(req: NextRequest) {
       clubId?: unknown;
       tableId?: unknown;
       pricing?: Partial<PricingRules>;
-      planStatus?: unknown;
-      extendTrialDays?: unknown;
       workerPin?: unknown;
       ownerPin?: unknown;
+      ownerPassword?: unknown;
     };
     try {
       body = await req.json();
@@ -37,8 +37,8 @@ export async function PATCH(req: NextRequest) {
     const auth = await verifyClubStaffOrOwnerPin(req, club.id, true);
     if (!auth.ok) {
       return NextResponse.json(
-        { error: "Owner PIN required" },
-        { status: 401 }
+        { error: auth.error || "Owner PIN required" },
+        { status: auth.locked ? 429 : 401 }
       );
     }
 
@@ -78,26 +78,13 @@ export async function PATCH(req: NextRequest) {
       });
     }
 
-    if (body.planStatus !== undefined || body.extendTrialDays !== undefined) {
-      const status =
-        body.planStatus === "active" ||
-        body.planStatus === "expired" ||
-        body.planStatus === "trial"
-          ? (body.planStatus as PlanStatus)
-          : undefined;
-      const days = Number(body.extendTrialDays ?? 0);
-      const trialEndsAt =
-        days > 0
-          ? new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString()
-          : undefined;
-
+    if (typeof body.ownerPassword === "string" && body.ownerPassword.length >= 6) {
       await logAuditEvent({
         sessionId: null,
-        action: "club_subscription_updated",
+        action: "club_config_updated",
         reason: JSON.stringify({
           clubId: club.id,
-          ...(status ? { planStatus: status } : {}),
-          ...(trialEndsAt ? { trialEndsAt } : {}),
+          passwordHash: hashPassword(body.ownerPassword),
         }),
       });
     }

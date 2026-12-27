@@ -50,7 +50,10 @@ export async function GET(req: NextRequest) {
 
     const auth = await verifyClubStaffOrOwnerPin(req, club.id, true);
     if (!auth.ok) {
-      return NextResponse.json({ error: "Invalid Owner PIN" }, { status: 401 });
+      return NextResponse.json(
+        { error: auth.error || "Invalid Owner PIN" },
+        { status: auth.locked ? 429 : 401 }
+      );
     }
 
     const rawRange = req.nextUrl.searchParams.get("range");
