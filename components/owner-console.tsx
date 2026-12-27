@@ -982,18 +982,18 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
   const sub = data?.subscription;
 
   return (
-    <main className="snooker-baize-bg relative min-h-screen overflow-hidden px-4 py-6 text-white sm:px-6">
-      <div className="relative mx-auto max-w-5xl space-y-6 animate-fade-up">
-        {/* Header — Profile at top-left corner, controls cleanly on first page */}
-        <header className="liquid-glass flex flex-wrap items-center justify-between gap-4 rounded-3xl px-5 py-4">
-          <div className="flex items-center gap-3">
+    <main className="snooker-baize-bg relative min-h-screen overflow-hidden px-5 py-8 text-white sm:px-8 sm:py-10">
+      <div className="relative mx-auto max-w-6xl space-y-8 animate-fade-up">
+        {/* Header — Clean, breathable top bar with Profile at top-left */}
+        <header className="liquid-glass flex flex-wrap items-center justify-between gap-4 rounded-3xl px-6 py-4">
+          <div className="flex items-center gap-4">
             <button
               type="button"
               onClick={() => openProfileModal("profile")}
-              className="group inline-flex items-center gap-2 rounded-2xl border border-[#f3d59b]/40 bg-gradient-to-br from-[#d4af37]/20 to-amber-500/10 px-3 py-2 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#f3d59b]/70 hover:bg-[#d4af37]/25 active:scale-95"
+              className="group inline-flex items-center gap-2.5 rounded-2xl border border-[#f3d59b]/40 bg-gradient-to-br from-[#d4af37]/20 to-amber-500/10 px-3.5 py-2 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#f3d59b]/70 hover:bg-[#d4af37]/25 active:scale-95"
               title="Owner Profile, Support & Issue Report"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-[#f3d59b]/50 bg-[#d4af37]/25 text-[#f8e6bd] transition-transform duration-200 group-hover:scale-105">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[#f3d59b]/50 bg-[#d4af37]/25 text-[#f8e6bd] transition-transform duration-200 group-hover:scale-105">
                 <UserCircle className="h-5 w-5" />
               </span>
               <span className="hidden sm:block">
@@ -1020,13 +1020,13 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
                   <Pencil className="h-3 w-3" />
                 </button>
               </div>
-              <h1 className="font-luxury text-xl font-semibold tracking-tight sm:text-2xl">
+              <h1 className="font-luxury text-2xl font-semibold tracking-tight sm:text-3xl">
                 Executive Command
               </h1>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             {sub && (
               <button
                 type="button"
@@ -1034,7 +1034,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
                   setPlanNotice("");
                   setPlanModalOpen(true);
                 }}
-                className={`liquid-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
+                className={`liquid-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
                   sub.planStatus === "expired"
                     ? "border-rose-400/45 bg-rose-500/20 text-rose-200"
                     : sub.planStatus === "active"
@@ -1050,37 +1050,6 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
                   : `Trial · ${sub.daysLeft}d`}
               </button>
             )}
-            <Link
-              href={staffHref}
-              className="liquid-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-zinc-200 hover:bg-white/10"
-            >
-              <ArrowLeft className="h-3.5 w-3.5 text-emerald-300" />
-              Staff View
-            </Link>
-            <button
-              type="button"
-              onClick={openPricingModal}
-              className="liquid-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-zinc-200 hover:bg-white/10"
-            >
-              <Sliders className="h-3.5 w-3.5 text-emerald-300" />
-              Pricing Rules
-            </button>
-            <button
-              type="button"
-              onClick={openUpiModal}
-              className="liquid-pill inline-flex items-center gap-1.5 rounded-xl border-amber-400/30 bg-amber-500/15 px-3.5 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25 active:scale-95"
-            >
-              <QrCode className="h-3.5 w-3.5 text-amber-300" />
-              UPI & QR
-            </button>
-            <button
-              type="button"
-              onClick={openCreateModal}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300/35 bg-emerald-500/20 px-3.5 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/30 active:scale-95"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Add Table
-            </button>
             <button
               type="button"
               onClick={() => void loadSummary(pin, range, selectedDate, ownerToken)}
@@ -1110,48 +1079,73 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
           </div>
         </header>
 
-        {sub && !sub.isActiveOrTrial && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rose-400/40 bg-rose-500/15 px-4 py-3 text-xs text-rose-100">
-            <span>
-              Subscription status is <strong className="uppercase">{sub.planStatus}</strong>. New player sessions and table additions are paused until activated by Framely Admin.
-            </span>
-          </div>
-        )}
-
-        {/* Range & Date Filter Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="liquid-pill inline-flex rounded-2xl p-1">
-            {(
-              [
-                { id: "today", label: "Day View" },
-                { id: "7d", label: "Last 7 Days" },
-                { id: "all", label: "All Time" },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                onClick={() => setRange(opt.id)}
-                className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
-                  range === opt.id
-                    ? "bg-amber-400/25 text-amber-200"
-                    : "text-zinc-400 hover:text-zinc-200"
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-2">
+        {/* Club Management Tools + Range Filter Strip */}
+        <section className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300/40 bg-emerald-500/20 px-4 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/30 active:scale-95"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Table
+            </button>
+            <button
+              type="button"
+              onClick={openUpiModal}
+              className="liquid-pill inline-flex items-center gap-1.5 rounded-xl border-amber-400/30 bg-amber-500/15 px-4 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25 active:scale-95"
+            >
+              <QrCode className="h-3.5 w-3.5 text-amber-300" />
+              UPI & QR
+            </button>
+            <button
+              type="button"
+              onClick={openPricingModal}
+              className="liquid-pill inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-zinc-200 hover:bg-white/10"
+            >
+              <Sliders className="h-3.5 w-3.5 text-emerald-300" />
+              Pricing Rules
+            </button>
+            <Link
+              href={staffHref}
+              className="liquid-pill inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-zinc-200 hover:bg-white/10"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 text-emerald-300" />
+              Staff View
+            </Link>
             <Link
               href={leaderboardHref}
-              className="liquid-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-[#f3d59b] hover:bg-white/10"
+              className="liquid-pill inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-[#f3d59b] hover:bg-white/10"
             >
               <Trophy className="h-3.5 w-3.5 text-[#d4af37]" />
               Leaderboard
             </Link>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="liquid-pill inline-flex rounded-2xl p-1">
+              {(
+                [
+                  { id: "today", label: "Day View" },
+                  { id: "7d", label: "Last 7 Days" },
+                  { id: "all", label: "All Time" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  onClick={() => setRange(opt.id)}
+                  className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                    range === opt.id
+                      ? "bg-amber-400/25 text-amber-200"
+                      : "text-zinc-400 hover:text-zinc-200"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
             {range === "today" && (
-              <label className="liquid-pill inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs text-zinc-200">
+              <label className="liquid-pill inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs text-zinc-200">
                 <Calendar className="h-3.5 w-3.5 text-amber-300" />
                 <input
                   type="date"
@@ -1162,7 +1156,15 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
               </label>
             )}
           </div>
-        </div>
+        </section>
+
+        {sub && !sub.isActiveOrTrial && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rose-400/40 bg-rose-500/15 px-5 py-3.5 text-xs text-rose-100">
+            <span>
+              Subscription status is <strong className="uppercase">{sub.planStatus}</strong>. New player sessions and table additions are paused until activated by Framely Admin.
+            </span>
+          </div>
+        )}
 
         {loadError && (
           <p className="rounded-2xl border border-red-400/30 bg-red-500/15 px-4 py-3 text-sm text-red-200">
@@ -1171,8 +1173,8 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
         )}
 
         {/* Revenue & Anti-Skimming KPI Cards */}
-        <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="liquid-glass rounded-2xl p-4">
+        <section className="grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-5">
+          <div className="liquid-glass rounded-2xl p-5 sm:p-6">
             <div className="flex items-center justify-between text-zinc-400">
               <span className="text-[11px] uppercase tracking-wider">
                 Total Collection
@@ -1187,7 +1189,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
             </p>
           </div>
 
-          <div className="liquid-glass rounded-2xl border-emerald-400/25 p-4">
+          <div className="liquid-glass rounded-2xl border-emerald-400/25 p-5 sm:p-6">
             <div className="flex items-center justify-between text-emerald-300/80">
               <span className="text-[11px] uppercase tracking-wider">Cash</span>
               <Banknote className="h-3.5 w-3.5" />
@@ -1200,7 +1202,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
             </p>
           </div>
 
-          <div className="liquid-glass rounded-2xl border-sky-400/25 p-4">
+          <div className="liquid-glass rounded-2xl border-sky-400/25 p-5 sm:p-6">
             <div className="flex items-center justify-between text-sky-300/80">
               <span className="text-[11px] uppercase tracking-wider">UPI</span>
               <QrCode className="h-3.5 w-3.5" />
@@ -1214,7 +1216,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
           </div>
 
           <div
-            className={`liquid-glass rounded-2xl p-4 ${
+            className={`liquid-glass rounded-2xl p-5 sm:p-6 ${
               summary.cancelledCount > 0
                 ? "border-rose-400/40 bg-rose-500/10"
                 : ""
@@ -1236,11 +1238,11 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
         </section>
 
         {/* Highlighted Primary Action Windows (Reduces Scrolling) */}
-        <section className="grid gap-4 sm:grid-cols-2">
+        <section className="grid gap-5 sm:grid-cols-2">
           <button
             type="button"
             onClick={() => setCollectionModalOpen(true)}
-            className="glass-shimmer luxury-vault luxury-vault-glow group flex items-center justify-between gap-4 rounded-[2rem] border-[#f3d59b]/45 p-6 text-left transition-all duration-300 hover:-translate-y-1 active:scale-[0.985]"
+            className="glass-shimmer luxury-vault luxury-vault-glow group flex items-center justify-between gap-4 rounded-[2rem] border-[#f3d59b]/45 p-7 sm:p-8 text-left transition-all duration-300 hover:-translate-y-1 active:scale-[0.985]"
           >
             <div className="space-y-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[#f3d59b]/40 bg-[#d4af37]/20 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-[#f8e6bd]">
@@ -1269,7 +1271,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
               setSelectedTableFilter(null);
               setTablesModalOpen(true);
             }}
-            className="glass-shimmer liquid-glass group flex items-center justify-between gap-4 rounded-[2rem] border-emerald-400/45 bg-gradient-to-br from-emerald-500/20 via-emerald-950/40 to-teal-500/15 p-6 text-left shadow-[0_20px_45px_-15px_rgba(16,185,129,0.3)] transition-all duration-300 hover:-translate-y-1 hover:border-emerald-300/70 active:scale-[0.985]"
+            className="glass-shimmer liquid-glass group flex items-center justify-between gap-4 rounded-[2rem] border-emerald-400/45 bg-gradient-to-br from-emerald-500/20 via-emerald-950/40 to-teal-500/15 p-7 sm:p-8 text-left shadow-[0_20px_45px_-15px_rgba(16,185,129,0.3)] transition-all duration-300 hover:-translate-y-1 hover:border-emerald-300/70 active:scale-[0.985]"
           >
             <div className="space-y-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-emerald-200">

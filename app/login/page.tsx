@@ -147,8 +147,8 @@ export default function ClubLoginPage() {
   }
 
   return (
-    <main className="snooker-baize-bg relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10 text-white sm:px-6">
-      <div className="w-full max-w-md space-y-5 animate-fade-up">
+    <main className="snooker-baize-bg relative flex min-h-screen items-center justify-center overflow-hidden px-5 py-12 text-white sm:px-8">
+      <div className="w-full max-w-md space-y-6 animate-fade-up">
         <div className="flex items-center justify-between gap-2">
           <Link
             href="/"
@@ -196,7 +196,7 @@ export default function ClubLoginPage() {
             </div>
           </section>
         ) : (
-          <section className="luxury-vault space-y-5 rounded-[2rem] p-6 sm:p-7">
+          <section className="luxury-vault space-y-6 rounded-[2.25rem] p-7 sm:p-9">
             <div className="flex items-center gap-3">
               <span className="flex h-11 w-11 items-center justify-center rounded-full border border-[#f3d59b]/40 bg-emerald-600/30">
                 <Lock className="h-5 w-5 text-[#f3d59b]" />

@@ -11,10 +11,10 @@ import { HomeShowcase } from "@/components/home-showcase";
 
 export default function HomePage() {
   return (
-    <main className="snooker-baize-bg relative min-h-screen overflow-hidden px-4 py-6 text-white sm:px-6">
-      <div className="mx-auto max-w-5xl space-y-10 animate-fade-up">
+    <main className="snooker-baize-bg relative min-h-screen overflow-hidden px-5 py-8 text-white sm:px-8 sm:py-12">
+      <div className="mx-auto max-w-6xl space-y-16 sm:space-y-24 animate-fade-up">
         {/* Top Navigation */}
-        <header className="liquid-glass flex flex-wrap items-center justify-between gap-3 rounded-3xl px-5 py-3.5">
+        <header className="liquid-glass flex flex-wrap items-center justify-between gap-4 rounded-3xl px-6 py-4">
           <div className="flex items-center gap-3">
             <span
               className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[#f3d59b]/40 bg-gradient-to-br from-emerald-500 via-emerald-700 to-emerald-950 shadow-md"
@@ -53,27 +53,27 @@ export default function HomePage() {
         </header>
 
         {/* Hero Section */}
-        <section className="luxury-vault relative overflow-hidden rounded-[2.25rem] p-7 sm:p-11">
-          <div className="max-w-2xl space-y-5">
-            <span className="brass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[11px] font-semibold text-[#f8e6bd]">
-              <Sparkles className="h-3 w-3 text-[#d4af37]" />
+        <section className="luxury-vault relative overflow-hidden rounded-[2.5rem] px-7 py-12 sm:px-14 sm:py-20">
+          <div className="max-w-3xl space-y-7">
+            <span className="brass-pill inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold text-[#f8e6bd]">
+              <Sparkles className="h-3.5 w-3.5 text-[#d4af37]" />
               7-Day Free Trial · Ready in 60 Seconds
             </span>
 
-            <h1 className="font-luxury text-3xl font-semibold leading-tight tracking-tight text-[#fffdf7] sm:text-5xl">
+            <h1 className="font-luxury text-4xl font-semibold leading-[1.08] tracking-tight text-[#fffdf7] sm:text-6xl">
               Run Every Snooker Table From QR Check-In to Final UPI Settlement.
             </h1>
 
-            <p className="text-sm leading-relaxed text-zinc-300 sm:text-base">
+            <p className="max-w-xl text-base leading-relaxed text-zinc-300/95 sm:text-lg">
               Give players a luxury table-side timer, empower counter staff with
               1-tap controls, and protect your club revenue with an
               anti-skimming Owner Vault.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-4 pt-2">
               <a
                 href="#register"
-                className="glass-shimmer inline-flex items-center justify-center gap-2 rounded-2xl border border-[#f3d59b]/55 bg-gradient-to-r from-[#d4af37] via-[#e5c158] to-[#c99b2e] px-6 py-3.5 text-sm font-bold text-zinc-950 shadow-[0_18px_40px_-12px_rgba(212,175,55,0.45)] transition hover:brightness-105 active:scale-[0.985]"
+                className="glass-shimmer inline-flex items-center justify-center gap-2.5 rounded-2xl border border-[#f3d59b]/55 bg-gradient-to-r from-[#d4af37] via-[#e5c158] to-[#c99b2e] px-7 py-4 text-sm font-bold text-zinc-950 shadow-[0_18px_40px_-12px_rgba(212,175,55,0.45)] transition hover:brightness-105 active:scale-[0.985]"
               >
                 Create Club Account (7-Day Trial)
                 <ArrowRight className="h-4 w-4" />
@@ -81,14 +81,14 @@ export default function HomePage() {
 
               <Link
                 href="/login"
-                className="liquid-glass inline-flex items-center justify-center gap-2 rounded-2xl border-emerald-400/35 bg-emerald-500/15 px-6 py-3.5 text-sm font-semibold text-emerald-100 transition hover:bg-emerald-500/25 active:scale-[0.985]"
+                className="liquid-glass inline-flex items-center justify-center gap-2.5 rounded-2xl border-emerald-400/35 bg-emerald-500/15 px-7 py-4 text-sm font-semibold text-emerald-100 transition hover:bg-emerald-500/25 active:scale-[0.985]"
               >
                 <Users className="h-4 w-4 text-emerald-300" />
                 Owner & Staff Login
               </Link>
             </div>
 
-            <div className="flex flex-wrap gap-x-5 gap-y-2 pt-2 text-xs text-zinc-300">
+            <div className="flex flex-wrap gap-x-7 gap-y-3 pt-3 text-xs sm:text-sm text-zinc-300">
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
                 Works on any phone & tablet

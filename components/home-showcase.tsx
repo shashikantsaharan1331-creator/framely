@@ -309,40 +309,40 @@ export function HomeShowcase() {
   return (
     <>
       {/* Feature Grid with Scroll-Triggered Stagger */}
-      <section className="space-y-4">
-        <RevealBlock className="flex flex-wrap items-end justify-between gap-2 px-1">
-          <div>
+      <section className="space-y-8">
+        <RevealBlock className="flex flex-wrap items-end justify-between gap-4 px-1">
+          <div className="space-y-1.5">
             <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#f3d59b]">
               Built for Modern Cue Lounges
             </p>
-            <h2 className="font-luxury text-2xl font-semibold text-white">
+            <h2 className="font-luxury text-3xl font-semibold text-white sm:text-4xl">
               Everything Your Club Needs
             </h2>
           </div>
           <Link
             href="/t"
-            className="liquid-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-emerald-200 transition hover:scale-[1.02] hover:bg-white/10"
+            className="liquid-pill inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-emerald-200 transition hover:scale-[1.02] hover:bg-white/10"
           >
             <Split className="h-3.5 w-3.5" />
             Preview Player Table View →
           </Link>
         </RevealBlock>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map((f, idx) => {
             const Icon = f.icon;
             return (
               <RevealBlock key={f.title} delayMs={idx * 75}>
-                <article className="liquid-glass group h-full rounded-[1.75rem] p-5 space-y-3 transition-all duration-300 hover:-translate-y-1 hover:border-[#f3d59b]/35 hover:shadow-[0_24px_50px_-16px_rgba(212,175,55,0.22)]">
+                <article className="liquid-glass group h-full rounded-[2rem] p-7 sm:p-8 space-y-4 transition-all duration-300 hover:-translate-y-1 hover:border-[#f3d59b]/35 hover:shadow-[0_24px_50px_-16px_rgba(212,175,55,0.22)]">
                   <span
-                    className={`inline-flex h-10 w-10 items-center justify-center rounded-2xl border transition-transform duration-300 group-hover:scale-110 ${f.accent}`}
+                    className={`inline-flex h-12 w-12 items-center justify-center rounded-2xl border transition-transform duration-300 group-hover:scale-110 ${f.accent}`}
                   >
                     <Icon className="h-5 w-5" />
                   </span>
-                  <h3 className="text-base font-bold tracking-tight text-white">
+                  <h3 className="text-lg font-bold tracking-tight text-white">
                     {f.title}
                   </h3>
-                  <p className="text-xs leading-relaxed text-zinc-300">
+                  <p className="text-sm leading-relaxed text-zinc-300/95">
                     {f.desc}
                   </p>
                 </article>
@@ -353,7 +353,7 @@ export function HomeShowcase() {
       </section>
 
       {/* Animated 3-Step Journey + Luxury Registration Vault */}
-      <section id="register" className="relative scroll-mt-6 space-y-6 pt-2">
+      <section id="register" className="relative scroll-mt-10 space-y-14 sm:space-y-20 pt-4">
         {/* Ambient floating orbs behind the registration section */}
         <div
           className="pointer-events-none absolute -left-16 top-16 h-56 w-56 rounded-full bg-emerald-500/15 blur-3xl animate-orb-slow"
@@ -365,23 +365,23 @@ export function HomeShowcase() {
         />
 
         {/* Animated 3-Step Bar */}
-        <RevealBlock className="liquid-glass relative overflow-hidden rounded-[2rem] p-6 sm:p-8 space-y-6">
-          <div className="flex flex-wrap items-end justify-between gap-2">
-            <div>
+        <RevealBlock className="liquid-glass relative overflow-hidden rounded-[2.25rem] p-7 sm:p-11 space-y-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="space-y-1.5">
               <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-emerald-300">
                 Quick Setup
               </p>
-              <h2 className="font-luxury text-2xl font-semibold text-white sm:text-3xl">
+              <h2 className="font-luxury text-3xl font-semibold text-white sm:text-4xl">
                 Go Live in 3 Effortless Steps
               </h2>
             </div>
-            <span className="brass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-[#f8e6bd]">
-              <Sparkles className="h-3 w-3 text-[#d4af37]" />
+            <span className="brass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-[#f8e6bd]">
+              <Sparkles className="h-3.5 w-3.5 text-[#d4af37]" />
               No Card Required · 7-Day Free Trial
             </span>
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-6">
             {/* Clean full-width animated progress beam above cards (no text overlap) */}
             <div
               className="h-[2px] w-full overflow-hidden rounded-full bg-white/10"
@@ -390,7 +390,7 @@ export function HomeShowcase() {
               <div className="step-beam h-full w-full bg-gradient-to-r from-emerald-400 via-[#f3d59b] to-amber-400" />
             </div>
 
-            <div className="relative grid gap-4 sm:grid-cols-3 text-xs">
+            <div className="relative grid gap-6 sm:grid-cols-3 text-sm">
               {[
                 {
                   step: "01",
@@ -412,18 +412,20 @@ export function HomeShowcase() {
                 },
               ].map((item, idx) => (
                 <RevealBlock key={item.step} delayMs={120 + idx * 140}>
-                  <div className="liquid-glass-subtle group h-full rounded-2xl p-4 space-y-2.5 transition-all duration-300 hover:-translate-y-1 hover:border-[#f3d59b]/35">
-                    <div className="flex items-center gap-2.5">
+                  <div className="liquid-glass-subtle group h-full rounded-2xl p-6 space-y-3.5 transition-all duration-300 hover:-translate-y-1 hover:border-[#f3d59b]/35">
+                    <div className="flex items-center gap-3">
                       <span
-                        className={`inline-flex h-9 w-9 items-center justify-center rounded-full border font-mono text-xs font-bold shadow-inner transition-transform duration-300 group-hover:scale-110 ${item.tone}`}
+                        className={`inline-flex h-10 w-10 items-center justify-center rounded-full border font-mono text-xs font-bold shadow-inner transition-transform duration-300 group-hover:scale-110 ${item.tone}`}
                       >
                         {item.step}
                       </span>
-                      <h3 className="text-sm font-bold text-white">
+                      <h3 className="text-base font-bold text-white">
                         {item.title}
                       </h3>
                     </div>
-                    <p className="leading-relaxed text-zinc-300">{item.desc}</p>
+                    <p className="text-xs sm:text-sm leading-relaxed text-zinc-300">
+                      {item.desc}
+                    </p>
                   </div>
                 </RevealBlock>
               ))}
@@ -433,11 +435,11 @@ export function HomeShowcase() {
 
         {/* Interactive Luxury Registration & Login Vault */}
         <RevealBlock delayMs={140}>
-          <div className="luxury-vault luxury-vault-glow relative overflow-hidden rounded-[2.25rem] px-4 py-7 sm:p-10">
-            <div className="mx-auto w-full max-w-2xl space-y-6">
+          <div className="luxury-vault luxury-vault-glow relative overflow-hidden rounded-[2.5rem] px-5 py-9 sm:p-14">
+            <div className="mx-auto w-full max-w-2xl space-y-8">
               {/* Centered Luxury Header & Live Slug Preview */}
-              <div className="space-y-3 text-center">
-                <div className="inline-flex items-center gap-2 rounded-full border border-[#f3d59b]/30 bg-[#d4af37]/10 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#f8e6bd]">
+              <div className="space-y-4 text-center">
+                <div className="inline-flex items-center gap-2 rounded-full border border-[#f3d59b]/30 bg-[#d4af37]/10 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#f8e6bd]">
                   <Crown className="h-3.5 w-3.5 text-[#d4af37]" />
                   Club Onboarding Vault
                 </div>
@@ -446,17 +448,17 @@ export function HomeShowcase() {
                   Launch or Access Your Snooker Club
                 </h2>
 
-                <p className="mx-auto max-w-xl text-xs leading-relaxed text-zinc-300 sm:text-sm">
+                <p className="mx-auto max-w-xl text-sm leading-relaxed text-zinc-300 sm:text-base">
                   Create your club space instantly below—or switch tabs to log
                   into your Owner Vault or Counter Staff console.
                 </p>
 
                 {/* Live Animated Slug Preview Card */}
-                <div className="liquid-glass-subtle mx-auto max-w-xl rounded-2xl border-[#f3d59b]/20 px-4 py-3 text-center space-y-1 transition-all duration-300">
+                <div className="liquid-glass-subtle mx-auto max-w-xl rounded-2xl border-[#f3d59b]/20 px-5 py-4 text-center space-y-1.5 transition-all duration-300">
                   <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f3d59b]">
                     Your Dedicated Club URL Preview
                   </p>
-                  <p className="break-all font-mono text-xs text-emerald-300">
+                  <p className="break-all font-mono text-xs sm:text-sm text-emerald-300">
                     framely-plum.vercel.app/c/
                     <span className="font-bold text-white">
                       {slugPreview(clubName)}
@@ -468,7 +470,7 @@ export function HomeShowcase() {
 
               {/* Centered Interactive Form Card */}
               <div className="w-full min-w-0">
-                <div className="liquid-glass w-full min-w-0 rounded-[1.75rem] p-4 sm:p-6 space-y-4">
+                <div className="liquid-glass w-full min-w-0 rounded-[2rem] p-5 sm:p-8 space-y-6">
                   {/* Smooth Pill Tabs */}
                   <div className="grid grid-cols-3 gap-1 rounded-2xl border border-white/10 bg-black/35 p-1 text-[11px] font-semibold sm:text-xs">
                     <button
@@ -560,7 +562,7 @@ export function HomeShowcase() {
                     ) : (
                       <form
                         onSubmit={handleSignupSubmit}
-                        className="space-y-3 text-xs animate-fade-up"
+                        className="space-y-4 text-xs animate-fade-up"
                       >
                         {(!allowPublicSignup || requiresInviteCode) && (
                           <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 p-3 space-y-1.5">
@@ -581,7 +583,7 @@ export function HomeShowcase() {
                           </div>
                         )}
 
-                        <div className="grid gap-2.5 sm:grid-cols-2">
+                        <div className="grid gap-3.5 sm:grid-cols-2">
                           <label className="block min-w-0 space-y-1">
                             <span className="text-zinc-300">Club Name</span>
                             <input
@@ -608,7 +610,7 @@ export function HomeShowcase() {
                           </label>
                         </div>
 
-                        <div className="grid gap-2.5 sm:grid-cols-2">
+                        <div className="grid gap-3.5 sm:grid-cols-2">
                           <label className="block min-w-0 space-y-1">
                             <span className="text-zinc-300">Owner Name</span>
                             <input

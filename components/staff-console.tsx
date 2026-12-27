@@ -668,9 +668,9 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
   const tvHref = navSlug ? `/c/${navSlug}/tv` : "/tv";
 
   return (
-    <main className="snooker-baize-bg relative min-h-screen overflow-hidden px-4 py-6 text-white sm:px-6">
-      <div className="relative mx-auto max-w-5xl space-y-6 animate-fade-up">
-        <header className="liquid-glass flex flex-wrap items-center justify-between gap-4 rounded-3xl px-5 py-4">
+    <main className="snooker-baize-bg relative min-h-screen overflow-hidden px-5 py-8 text-white sm:px-8 sm:py-10">
+      <div className="relative mx-auto max-w-6xl space-y-8 animate-fade-up">
+        <header className="liquid-glass flex flex-wrap items-center justify-between gap-4 rounded-3xl px-6 py-4">
           <div className="flex items-center gap-3">
             <span className="relative flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-gradient-to-br from-emerald-400 via-emerald-600 to-emerald-950 shadow-md">
               <span className="h-3.5 w-3.5 rounded-full bg-white/90 text-[9px] font-black leading-[14px] text-emerald-950 text-center">
