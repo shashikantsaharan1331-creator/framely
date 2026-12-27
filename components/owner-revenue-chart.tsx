@@ -243,10 +243,10 @@ export function OwnerRevenueChart({
   const showEveryNth = range === "30d" ? 5 : range === "today" ? 2 : 1;
 
   return (
-    <section className="liquid-glass rounded-[1.75rem] border-sky-400/20 p-4 sm:rounded-3xl sm:p-6 space-y-4">
+    <section className="liquid-glass rounded-[1.75rem] border-[#f0c48d]/25 p-4 sm:rounded-3xl sm:p-6 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-0.5">
-          <p className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-sky-300">
+          <p className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f0c48d]">
             <BarChart3 className="h-3.5 w-3.5" />
             Gross Collection Graph
           </p>

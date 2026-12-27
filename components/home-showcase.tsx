@@ -51,13 +51,13 @@ const FEATURES = [
     icon: QrCode,
     title: "Table QR Timers",
     desc: "Scan & start frame. Zero app install.",
-    accent: "text-sky-300 border-sky-400/25 bg-sky-500/15",
+    accent: "text-violet-300 border-violet-400/25 bg-violet-500/15",
   },
   {
     icon: IndianRupee,
     title: "Loser Pays & Split",
     desc: "Exact ₹ UPI QR + loser or split tags.",
-    accent: "text-[#f8e6bd] border-[#f3d59b]/30 bg-[#d4af37]/15",
+    accent: "text-[#f7dec0] border-[#f0c48d]/30 bg-[#eab377]/15",
   },
   {
     icon: ShieldCheck,
@@ -69,19 +69,19 @@ const FEATURES = [
     icon: Timer,
     title: "1-Tap Rematch",
     desc: "Next frame starts with same players.",
-    accent: "text-cyan-300 border-cyan-400/25 bg-cyan-500/15",
+    accent: "text-rose-300 border-rose-400/25 bg-rose-500/15",
   },
   {
     icon: ClipboardCheck,
     title: "Shift Handover",
     desc: "Cash drawer check in one tap.",
-    accent: "text-emerald-300 border-emerald-400/25 bg-emerald-500/15",
+    accent: "text-teal-300 border-teal-400/25 bg-teal-500/15",
   },
   {
     icon: Tv,
     title: "TV Wall & Ranks",
     desc: "Live floor screen + player leaderboard.",
-    accent: "text-indigo-300 border-indigo-400/25 bg-indigo-500/15",
+    accent: "text-fuchsia-300 border-fuchsia-400/25 bg-fuchsia-500/15",
   },
 ];
 
@@ -359,7 +359,7 @@ export function HomeShowcase() {
       <section className="space-y-3.5 sm:space-y-6">
         <RevealBlock className="flex flex-wrap items-center justify-between gap-2 px-0.5">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-sky-300">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-violet-300">
               Key Highlights
             </p>
             <h2 className="font-luxury text-xl font-semibold text-white sm:text-3xl">
@@ -368,7 +368,7 @@ export function HomeShowcase() {
           </div>
           <Link
             href="/t"
-            className="liquid-pill inline-flex items-center gap-1.5 rounded-full border-sky-400/25 px-3 py-1.5 text-[11px] font-semibold text-sky-200 transition hover:bg-sky-500/15 sm:text-xs"
+            className="liquid-pill inline-flex items-center gap-1.5 rounded-full border-[#f0c48d]/25 px-3 py-1.5 text-[11px] font-semibold text-[#f0c48d] transition hover:bg-white/10 sm:text-xs"
           >
             <Split className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
             Table View →
@@ -451,13 +451,13 @@ export function HomeShowcase() {
 
         <RevealBlock className="grid grid-cols-2 gap-2.5 sm:gap-6">
           {/* Starter Plan */}
-          <article className="liquid-glass flex h-full min-w-0 flex-col justify-between rounded-2xl border-sky-400/25 p-3.5 space-y-3 transition-all duration-300 hover:border-sky-400/45 sm:rounded-[2rem] sm:p-7 sm:space-y-5">
+          <article className="liquid-glass flex h-full min-w-0 flex-col justify-between rounded-2xl border-violet-400/25 p-3.5 space-y-3 transition-all duration-300 hover:border-violet-400/45 sm:rounded-[2rem] sm:p-7 sm:space-y-5">
             <div className="space-y-2 sm:space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-1">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-sky-300 sm:text-xs">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-violet-300 sm:text-xs">
                   Starter
                 </p>
-                <span className="rounded-full border border-sky-400/35 bg-sky-500/15 px-2 py-0.5 text-[9px] font-medium text-sky-200 sm:text-[11px]">
+                <span className="rounded-full border border-violet-400/35 bg-violet-500/15 px-2 py-0.5 text-[9px] font-medium text-violet-200 sm:text-[11px]">
                   ≤4 Tables
                 </span>
               </div>
@@ -471,7 +471,7 @@ export function HomeShowcase() {
                     {billingCycle === "monthly" ? "/mo" : "/yr"}
                   </span>
                 </div>
-                <p className="mt-0.5 text-[10px] font-medium text-sky-300/95 sm:text-xs">
+                <p className="mt-0.5 text-[10px] font-medium text-violet-300/95 sm:text-xs">
                   + ₹1,500 setup
                 </p>
               </div>
@@ -483,7 +483,7 @@ export function HomeShowcase() {
                   "Owner Vault & WhatsApp",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-1.5">
-                    <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-sky-400 sm:h-3.5 sm:w-3.5" />
+                    <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-violet-400 sm:h-3.5 sm:w-3.5" />
                     <span className="leading-tight">{item}</span>
                   </li>
                 ))}
@@ -497,7 +497,7 @@ export function HomeShowcase() {
                 setTableCount("4");
                 setAuthTab("signup");
               }}
-              className="liquid-pill flex w-full items-center justify-center gap-1 rounded-xl border-sky-400/40 bg-sky-500/20 py-2 text-[11px] font-semibold text-sky-100 transition hover:bg-sky-500/30 sm:rounded-2xl sm:py-3 sm:text-xs"
+              className="liquid-pill flex w-full items-center justify-center gap-1 rounded-xl border-violet-400/40 bg-violet-500/20 py-2 text-[11px] font-semibold text-violet-100 transition hover:bg-violet-500/30 sm:rounded-2xl sm:py-3 sm:text-xs"
             >
               Start Starter
               <ArrowRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
@@ -599,7 +599,7 @@ export function HomeShowcase() {
 
           {/* Smooth CSS Height FAQ Accordion */}
           <div className="liquid-glass rounded-2xl px-4 py-3 space-y-1 sm:rounded-3xl sm:p-6">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-sky-300 pb-1">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-violet-300 pb-1">
               Quick FAQ
             </p>
             <div className="divide-y divide-white/10">
@@ -610,12 +610,12 @@ export function HomeShowcase() {
                     <button
                       type="button"
                       onClick={() => setOpenFaqIdx(open ? null : idx)}
-                      className="flex w-full items-center justify-between gap-2 text-left text-xs font-medium text-white transition hover:text-sky-200"
+                      className="flex w-full items-center justify-between gap-2 text-left text-xs font-medium text-white transition hover:text-[#f0c48d]"
                     >
                       <span>{faq.q}</span>
                       <ChevronDown
                         className={`h-3.5 w-3.5 shrink-0 text-zinc-400 transition-transform duration-300 ${
-                          open ? "rotate-180 text-sky-300" : ""
+                          open ? "rotate-180 text-[#f0c48d]" : ""
                         }`}
                       />
                     </button>
@@ -655,7 +655,7 @@ export function HomeShowcase() {
             className="h-[2px] w-full overflow-hidden rounded-full bg-white/10"
             aria-hidden="true"
           >
-            <div className="step-beam h-full w-full bg-gradient-to-r from-sky-400 via-[#f3d59b] to-amber-400" />
+            <div className="step-beam h-full w-full bg-gradient-to-r from-violet-400 via-[#f0c48d] to-amber-400" />
           </div>
 
           <div className="grid grid-cols-3 gap-2 sm:gap-4">
@@ -664,19 +664,19 @@ export function HomeShowcase() {
                 step: "01",
                 title: "Register",
                 desc: "Set club & PINs",
-                tone: "border-sky-400/40 bg-sky-500/20 text-sky-200",
+                tone: "border-violet-400/40 bg-violet-500/20 text-violet-200",
               },
               {
                 step: "02",
                 title: "Print QRs",
                 desc: "Place on tables",
-                tone: "border-[#f3d59b]/45 bg-[#d4af37]/20 text-[#f8e6bd]",
+                tone: "border-[#f0c48d]/45 bg-[#eab377]/20 text-[#f7dec0]",
               },
               {
                 step: "03",
                 title: "Track ₹",
                 desc: "Live on phone",
-                tone: "border-emerald-400/40 bg-emerald-500/20 text-emerald-200",
+                tone: "border-teal-400/40 bg-teal-500/20 text-teal-200",
               },
             ].map((item) => (
               <div
@@ -710,7 +710,7 @@ export function HomeShowcase() {
                     <Crown className="h-3 w-3 text-[#d4af37]" />
                     Club Vault
                   </span>
-                  <span className="font-pricing rounded-full border border-sky-400/35 bg-sky-500/15 px-2.5 py-1 text-[10px] font-medium text-sky-200">
+                  <span className="font-pricing rounded-full border border-violet-400/35 bg-violet-500/15 px-2.5 py-1 text-[10px] font-medium text-violet-200">
                     {selectedPlan === "starter" ? "Starter" : "Pro"} ·{" "}
                     {billingCycle === "annual"
                       ? selectedPlan === "starter"
@@ -728,8 +728,8 @@ export function HomeShowcase() {
                 </h2>
 
                 {/* Live Compact Slug Preview */}
-                <div className="liquid-glass-subtle mx-auto max-w-xl rounded-xl border-sky-400/20 px-3 py-2 text-center">
-                  <p className="truncate font-mono text-[10px] text-sky-300 sm:text-xs">
+                <div className="liquid-glass-subtle mx-auto max-w-xl rounded-xl border-[#f0c48d]/25 px-3 py-2 text-center">
+                  <p className="truncate font-mono text-[10px] text-[#f0c48d] sm:text-xs">
                     framely-plum.vercel.app/c/
                     <span className="font-bold text-white">
                       {slugPreview(clubName)}
