@@ -14,6 +14,8 @@ import {
   Globe,
 } from "lucide-react";
 import { fetchJson } from "@/lib/fetch-json";
+import { PinKeypad } from "@/components/pin-keypad";
+import { ConsoleSkeleton } from "@/components/console-skeleton";
 
 type TableRow = {
   id: string;
@@ -118,10 +120,9 @@ export function PrintableQrView({ clubKey }: { clubKey?: string }) {
     };
   }, [loadTables, storageKey]);
 
-  async function handleUnlock(e: React.FormEvent) {
-    e.preventDefault();
-    const cleaned = pinInput.trim();
-    if (!cleaned) return;
+  async function submitQrPin(rawPin: string) {
+    const cleaned = rawPin.trim();
+    if (cleaned.length !== 4 || unlocking) return;
     setUnlocking(true);
     setAuthError("");
     const verified = await loadTables(cleaned);
@@ -130,6 +131,11 @@ export function PrintableQrView({ clubKey }: { clubKey?: string }) {
       setPin(cleaned);
     }
     setUnlocking(false);
+  }
+
+  async function handleUnlock(e: React.FormEvent) {
+    e.preventDefault();
+    await submitQrPin(pinInput);
   }
 
   async function copyUrl(tableId: string, url: string) {
@@ -149,22 +155,15 @@ export function PrintableQrView({ clubKey }: { clubKey?: string }) {
   const backHref = clubKey ? `/c/${clubKey}/staff` : "/staff";
 
   if (restoring && !pin) {
-    return (
-      <main className="snooker-baize-bg relative flex min-h-screen items-center justify-center overflow-hidden p-6 text-white">
-        <div className="liquid-glass flex items-center gap-3 rounded-2xl px-6 py-4 text-sm text-zinc-200 animate-fade-up">
-          <Loader2 className="h-4 w-4 animate-spin text-emerald-300" />
-          <span>Loading QR Standees…</span>
-        </div>
-      </main>
-    );
+    return <ConsoleSkeleton variant="staff" />;
   }
 
   if (!pin) {
     return (
-      <main className="snooker-baize-bg relative flex min-h-screen items-center justify-center overflow-hidden p-6 text-white">
+      <main className="snooker-baize-bg relative flex min-h-screen items-center justify-center overflow-hidden p-5 text-white">
         <form
           onSubmit={handleUnlock}
-          className="liquid-glass w-full max-w-sm space-y-5 rounded-[2rem] p-7 animate-fade-up"
+          className="liquid-glass w-full max-w-sm space-y-5 rounded-[2rem] p-6 sm:p-7 animate-fade-up"
         >
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-300">
@@ -175,19 +174,14 @@ export function PrintableQrView({ clubKey }: { clubKey?: string }) {
             </h1>
           </div>
 
-          <input
-            ref={pinInputRef}
-            type="password"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="\d{4}"
-            maxLength={4}
+          <PinKeypad
+            accent="emerald"
             value={pinInput}
-            onChange={(e) =>
-              setPinInput(e.target.value.replace(/\D/g, "").slice(0, 4))
-            }
-            placeholder="••••"
-            className="liquid-glass-subtle w-full rounded-2xl px-4 py-3.5 text-center font-mono text-2xl tracking-[0.5em] text-white placeholder:text-zinc-600 outline-none focus:border-emerald-400/60"
+            onChange={setPinInput}
+            onComplete={(completed) => void submitQrPin(completed)}
+            disabled={unlocking}
+            label="4-Digit Staff PIN"
+            inputRef={pinInputRef}
           />
 
           {authError && (
@@ -198,7 +192,7 @@ export function PrintableQrView({ clubKey }: { clubKey?: string }) {
 
           <button
             type="submit"
-            disabled={unlocking}
+            disabled={unlocking || pinInput.length < 4}
             className="glass-shimmer flex w-full items-center justify-center gap-2 rounded-2xl border border-emerald-300/40 bg-gradient-to-r from-emerald-500 to-teal-400 py-3.5 font-bold text-emerald-950 transition active:scale-[0.98] disabled:opacity-50"
           >
             {unlocking ? (

@@ -42,6 +42,9 @@ import {
 import type { CurrentShiftSummary } from "@/lib/shift";
 import type { WaitlistEntry } from "@/lib/waitlist";
 import { playStaffAlertChime, unlockStaffAudio } from "@/lib/sound-alert";
+import { PinKeypad } from "@/components/pin-keypad";
+import { GlassToast, type GlassToastState } from "@/components/glass-toast";
+import { ConsoleSkeleton } from "@/components/console-skeleton";
 
 type TableRow = {
   id: string;
@@ -170,6 +173,17 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
   const [waitSaving, setWaitSaving] = useState(false);
   const [waitBusyId, setWaitBusyId] = useState<string | null>(null);
   const [waitError, setWaitError] = useState("");
+  const [toast, setToast] = useState<GlassToastState>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function showToast(
+    message: string,
+    tone: "success" | "error" | "info" = "success"
+  ) {
+    setToast({ message, tone });
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToast(null), 2600);
+  }
 
   const loadOverview = useCallback(
     async (activePin: string, overrideClub?: string): Promise<boolean> => {
@@ -369,6 +383,9 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
     if (next) {
       await unlockStaffAudio();
       void playStaffAlertChime("test");
+      showToast("Tablet sound alerts enabled");
+    } else {
+      showToast("Tablet sound alerts muted", "info");
     }
   }
 
@@ -409,6 +426,11 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
         setWaitPhone("");
         setWaitCount("2");
         setWaitNotes("");
+        showToast("Added to Next Up Waitlist");
+      } else if (payload.action === "seat") {
+        showToast("Marked seated ✓");
+      } else if (payload.action === "remove") {
+        showToast("Removed from waitlist", "info");
       }
     } catch (e: unknown) {
       setWaitError(
@@ -462,15 +484,14 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
     };
   }, [pin, loadOverview]);
 
-  async function handleUnlock(e: React.FormEvent) {
-    e.preventDefault();
+  async function submitStaffPin(rawPin: string) {
     const targetClub = (clubKey || clubInput).trim();
-    const cleaned = pinInput.trim();
+    const cleaned = rawPin.trim();
     if (!targetClub) {
       setAuthError("Please enter your club name first.");
       return;
     }
-    if (!cleaned) return;
+    if (cleaned.length !== 4 || unlocking) return;
     setUnlocking(true);
     setAuthError("");
     const verified = await loadOverview(cleaned, targetClub);
@@ -485,6 +506,11 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
       setPin(cleaned);
     }
     setUnlocking(false);
+  }
+
+  async function handleUnlock(e: React.FormEvent) {
+    e.preventDefault();
+    await submitStaffPin(pinInput);
   }
 
   async function runAction(
@@ -530,9 +556,10 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
     try {
       await navigator.clipboard.writeText(url);
       setCopiedQr(true);
+      showToast("Table QR link copied!");
       setTimeout(() => setCopiedQr(false), 1800);
     } catch {
-      // Clipboard may be unavailable on non-HTTPS LAN origin
+      showToast("Copy blocked on this browser context", "error");
     }
   }
 
@@ -567,6 +594,7 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
       setCancelTarget(null);
       setCancelReason("");
       await loadOverview(pin);
+      showToast("Session cancelled & logged", "info");
     } catch (e: unknown) {
       setCancelError(
         e instanceof Error ? e.message : "Failed to cancel session"
@@ -608,6 +636,7 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
       setPauseTarget(null);
       setPauseReason("");
       await loadOverview(pin);
+      showToast("Session paused");
     } catch (e: unknown) {
       setPauseError(e instanceof Error ? e.message : "Failed to pause session");
     } finally {
@@ -692,22 +721,15 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
   }
 
   if (restoring && !pin) {
-    return (
-      <main className="snooker-baize-bg relative flex min-h-screen items-center justify-center overflow-hidden p-6 text-white">
-        <div className="liquid-glass flex items-center gap-3 rounded-2xl px-6 py-4 text-sm text-zinc-200 animate-fade-up">
-          <Loader2 className="h-4 w-4 animate-spin text-emerald-300" />
-          <span>Opening Staff Console…</span>
-        </div>
-      </main>
-    );
+    return <ConsoleSkeleton variant="staff" />;
   }
 
   if (!pin) {
     return (
-      <main className="snooker-baize-bg relative flex min-h-screen items-center justify-center overflow-hidden p-6 text-white">
+      <main className="snooker-baize-bg relative flex min-h-screen items-center justify-center overflow-hidden p-5 text-white">
         <form
           onSubmit={handleUnlock}
-          className="liquid-glass relative w-full max-w-sm space-y-5 rounded-[2rem] p-7 animate-fade-up"
+          className="liquid-glass relative w-full max-w-sm space-y-5 rounded-[2rem] p-6 sm:p-7 animate-fade-up"
         >
           <div className="flex items-center gap-3">
             <span className="relative flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-gradient-to-br from-emerald-400 via-emerald-600 to-emerald-950 shadow-lg">
@@ -753,23 +775,14 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
                 </div>
               )}
 
-              <input
-                ref={pinInputRef}
-                type="password"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                pattern="\d{4}"
-                maxLength={4}
+              <PinKeypad
+                accent={staffLocked ? "amber" : "emerald"}
                 value={pinInput}
-                onChange={(e) =>
-                  setPinInput(e.target.value.replace(/\D/g, "").slice(0, 4))
-                }
-                placeholder="••••"
-                className={`liquid-glass-subtle w-full rounded-2xl px-4 py-3.5 text-center font-mono text-2xl tracking-[0.5em] text-white placeholder:text-zinc-600 outline-none transition ${
-                  staffLocked
-                    ? "border-amber-400/50 focus:border-amber-400"
-                    : "focus:border-emerald-400/60"
-                }`}
+                onChange={setPinInput}
+                onComplete={(completed) => void submitStaffPin(completed)}
+                disabled={unlocking}
+                label={staffLocked ? "4-Digit Owner PIN" : "4-Digit Staff PIN"}
+                inputRef={pinInputRef}
               />
             </div>
           )}
@@ -782,7 +795,7 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
 
           <button
             type="submit"
-            disabled={unlocking || !(clubKey || clubInput.trim())}
+            disabled={unlocking || !(clubKey || clubInput.trim()) || pinInput.length < 4}
             className={`glass-shimmer flex w-full items-center justify-center gap-2 rounded-2xl border py-3.5 font-bold shadow-lg transition active:scale-[0.98] disabled:opacity-50 ${
               staffLocked
                 ? "border-amber-300/50 bg-gradient-to-r from-amber-400 to-orange-400 text-zinc-950"
@@ -877,15 +890,30 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
     0
   );
 
-  const filteredTables = enriched.filter((item) => {
-    if (filter === "playing") return item.isActive;
-    if (filter === "attention")
-      return (
-        item.isStopRequested || item.isAwaitingPay || item.isPauseRequested
-      );
-    if (filter === "ready") return !item.session;
-    return true;
-  });
+  const filteredTables = enriched
+    .filter((item) => {
+      if (filter === "playing") return item.isActive;
+      if (filter === "attention")
+        return (
+          item.isStopRequested || item.isAwaitingPay || item.isPauseRequested
+        );
+      if (filter === "ready") return !item.session;
+      return true;
+    })
+    .sort((a, b) => {
+      const rank = (x: typeof a) =>
+        x.isStopRequested
+          ? 0
+          : x.isPauseRequested
+          ? 1
+          : x.isAwaitingPay
+          ? 2
+          : x.isActive
+          ? 3
+          : 4;
+      const diff = rank(a) - rank(b);
+      return diff !== 0 ? diff : a.table.label.localeCompare(b.table.label);
+    });
 
   const normalizedOrigin = origin.trim().replace(/\/+$/, "");
   const qrUrl = qrTable ? `${normalizedOrigin}/t/${qrTable.id}` : "";
@@ -896,6 +924,7 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
 
   return (
     <main className="snooker-baize-bg relative min-h-screen overflow-hidden px-4 pt-6 pb-24 text-white sm:px-8 sm:py-8">
+      <GlassToast toast={toast} onDismiss={() => setToast(null)} />
       <div className="relative mx-auto max-w-6xl space-y-5 sm:space-y-6 animate-fade-up">
         {/* Dedicated top utility strip — keeps Owner Vault easy to spot yet well clear of Staff buttons */}
         <div className="flex flex-wrap items-center justify-between gap-3 px-1">
@@ -1011,13 +1040,13 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
             <p className="text-[11px] uppercase tracking-wider text-zinc-400">
               Total Tables
             </p>
-            <p className="mt-1 text-2xl font-bold tabular-nums">{tables.length}</p>
+            <p className="font-pricing mt-1 text-2xl font-semibold tabular-nums">{tables.length}</p>
           </div>
           <div className="liquid-glass-subtle rounded-2xl border-emerald-400/20 p-4">
             <p className="text-[11px] uppercase tracking-wider text-emerald-300/80">
               Playing Now
             </p>
-            <p className="mt-1 text-2xl font-bold text-emerald-300 tabular-nums">
+            <p className="font-pricing mt-1 text-2xl font-semibold text-emerald-300 tabular-nums">
               {activeCount}
             </p>
           </div>
@@ -1029,7 +1058,7 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
             <p className="text-[11px] uppercase tracking-wider text-amber-300/90">
               Needs Action
             </p>
-            <p className="mt-1 text-2xl font-bold text-amber-300 tabular-nums">
+            <p className="font-pricing mt-1 text-2xl font-semibold text-amber-300 tabular-nums">
               {attentionCount}
             </p>
           </div>
@@ -1037,7 +1066,7 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
             <p className="text-[11px] uppercase tracking-wider text-zinc-400">
               Running Total
             </p>
-            <p className="mt-1 text-2xl font-bold text-white tabular-nums">
+            <p className="font-pricing mt-1 text-2xl font-semibold text-white tabular-nums">
               ₹{openBillTotal.toFixed(0)}
             </p>
           </div>

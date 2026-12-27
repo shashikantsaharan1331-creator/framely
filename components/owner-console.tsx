@@ -41,6 +41,8 @@ import {
   Mail,
   MessageCircle,
   Copy,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { fetchJson } from "@/lib/fetch-json";
 import { calculateHourlyBill, type PricingRules } from "@/lib/billing";
@@ -51,6 +53,9 @@ import type {
   CurrentShiftSummary,
   ShiftHandoverRecord,
 } from "@/lib/shift";
+import { PinKeypad } from "@/components/pin-keypad";
+import { GlassToast, type GlassToastState } from "@/components/glass-toast";
+import { ConsoleSkeleton } from "@/components/console-skeleton";
 
 type RangeMode = "today" | "7d" | "all";
 
@@ -234,6 +239,17 @@ function getLocalTodayString() {
   return `${y}-${m}-${day}`;
 }
 
+function shiftDateString(isoDate: string, deltaDays: number): string {
+  const base = /^\d{4}-\d{2}-\d{2}$/.test(isoDate)
+    ? new Date(`${isoDate}T00:00:00`)
+    : new Date();
+  base.setDate(base.getDate() + deltaDays);
+  const y = base.getFullYear();
+  const m = String(base.getMonth() + 1).padStart(2, "0");
+  const day = String(base.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
 export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
   const router = useRouter();
   const storageKey = `framely_owner_pin_${clubKey || "default"}`;
@@ -335,6 +351,17 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
   );
   const [sentKeys, setSentKeys] = useState<string[]>([]);
   const [copiedEod, setCopiedEod] = useState(false);
+  const [toast, setToast] = useState<GlassToastState>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function showToast(
+    message: string,
+    tone: "success" | "error" | "info" = "success"
+  ) {
+    setToast({ message, tone });
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToast(null), 2600);
+  }
 
   function getAuthHeaders(
     overridePin?: string | null,
@@ -492,10 +519,9 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
     router.push(targetHref);
   }
 
-  async function handleUnlock(e: React.FormEvent) {
-    e.preventDefault();
-    const cleaned = pinInput.trim();
-    if (!cleaned) return;
+  async function submitOwnerPin(rawPin: string) {
+    const cleaned = rawPin.trim();
+    if (cleaned.length !== 4 || unlocking) return;
     setUnlocking(true);
     setAuthError("");
     const verified = await loadSummary(cleaned, range, selectedDate);
@@ -504,6 +530,11 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
       setPin(cleaned);
     }
     setUnlocking(false);
+  }
+
+  async function handleUnlock(e: React.FormEvent) {
+    e.preventDefault();
+    await submitOwnerPin(pinInput);
   }
 
   function openCreateModal() {
@@ -560,6 +591,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
 
       setTableModalOpen(false);
       await loadSummary(pin, range, selectedDate, ownerToken);
+      showToast(isEdit ? "Table updated" : "Table added");
     } catch (e: unknown) {
       setModalError(e instanceof Error ? e.message : "Failed to save table");
     } finally {
@@ -589,6 +621,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
 
       setTableModalOpen(false);
       await loadSummary(pin, range, selectedDate, ownerToken);
+      showToast("Table removed", "info");
     } catch (e: unknown) {
       setModalError(
         e instanceof Error ? e.message : "Failed to remove table"
@@ -926,22 +959,15 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
   }
 
   if (restoring && !pin && !ownerToken) {
-    return (
-      <main className="snooker-baize-bg relative flex min-h-screen items-center justify-center overflow-hidden p-6 text-white">
-        <div className="liquid-glass flex items-center gap-3 rounded-2xl border-amber-400/25 px-6 py-4 text-sm text-zinc-200 animate-fade-up">
-          <Loader2 className="h-4 w-4 animate-spin text-amber-300" />
-          <span>Opening Owner Vault…</span>
-        </div>
-      </main>
-    );
+    return <ConsoleSkeleton variant="owner" />;
   }
 
   if (!pin && !ownerToken) {
     return (
-      <main className="snooker-baize-bg relative flex min-h-screen items-center justify-center overflow-hidden p-6 text-white">
+      <main className="snooker-baize-bg relative flex min-h-screen items-center justify-center overflow-hidden p-5 text-white">
         <form
           onSubmit={handleUnlock}
-          className="liquid-glass relative w-full max-w-sm space-y-5 rounded-[2rem] border-amber-400/25 p-7 animate-fade-up"
+          className="liquid-glass relative w-full max-w-sm space-y-5 rounded-[2rem] border-amber-400/25 p-6 sm:p-7 animate-fade-up"
         >
           <div className="flex items-center gap-3">
             <span className="flex h-11 w-11 items-center justify-center rounded-full border border-amber-300/35 bg-gradient-to-br from-amber-400 via-amber-600 to-amber-950 shadow-lg">
@@ -955,19 +981,14 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
             </div>
           </div>
 
-          <input
-            ref={pinInputRef}
-            type="password"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="\d{4}"
-            maxLength={4}
+          <PinKeypad
+            accent="amber"
             value={pinInput}
-            onChange={(e) =>
-              setPinInput(e.target.value.replace(/\D/g, "").slice(0, 4))
-            }
-            placeholder="••••"
-            className="liquid-glass-subtle w-full rounded-2xl px-4 py-3.5 text-center font-mono text-2xl tracking-[0.5em] text-white placeholder:text-zinc-600 outline-none focus:border-amber-400/60"
+            onChange={setPinInput}
+            onComplete={(completed) => void submitOwnerPin(completed)}
+            disabled={unlocking}
+            label="4-Digit Owner PIN"
+            inputRef={pinInputRef}
           />
 
           {authError && (
@@ -978,7 +999,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
 
           <button
             type="submit"
-            disabled={unlocking}
+            disabled={unlocking || pinInput.length < 4}
             className="glass-shimmer flex w-full items-center justify-center gap-2 rounded-2xl border border-amber-300/40 bg-gradient-to-r from-amber-400 to-orange-400 py-3.5 font-bold text-zinc-950 shadow-lg transition active:scale-[0.98] disabled:opacity-50"
           >
             {unlocking ? (
@@ -1073,14 +1094,19 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
     try {
       await navigator.clipboard.writeText(eodSummaryText);
       setCopiedEod(true);
+      showToast("WhatsApp EOD summary copied!");
       setTimeout(() => setCopiedEod(false), 2000);
     } catch {
-      // Clipboard may be blocked in insecure contexts
+      showToast("Copy blocked on this browser context", "error");
     }
   }
 
+  const localToday = getLocalTodayString();
+  const isTodaySelected = !selectedDate || selectedDate >= localToday;
+
   return (
     <main className="snooker-baize-bg relative min-h-screen overflow-hidden px-4 pt-6 pb-24 text-white sm:px-8 sm:py-10">
+      <GlassToast toast={toast} onDismiss={() => setToast(null)} />
       <div className="relative mx-auto max-w-6xl space-y-6 sm:space-y-8 animate-fade-up">
         {/* Header — Clean, breathable top bar with Profile at top-left */}
         <header className="liquid-glass flex flex-col gap-4 rounded-3xl p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-6 sm:py-4">
@@ -1244,15 +1270,54 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
               ))}
             </div>
             {range === "today" && (
-              <label className="liquid-pill flex w-full items-center justify-center gap-2 rounded-2xl px-3.5 py-2.5 text-xs text-zinc-200 sm:inline-flex sm:w-auto sm:rounded-xl sm:py-2">
-                <Calendar className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-                <input
-                  type="date"
-                  value={selectedDate}
-                  onChange={(e) => setSelectedDate(e.target.value)}
-                  className="bg-transparent text-xs text-white outline-none [color-scheme:dark]"
-                />
-              </label>
+              <div className="liquid-pill flex w-full items-center justify-between gap-1 rounded-2xl p-1 text-xs text-zinc-200 sm:inline-flex sm:w-auto sm:rounded-xl">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSelectedDate(
+                      shiftDateString(selectedDate || localToday, -1)
+                    )
+                  }
+                  aria-label="Previous day"
+                  title="Previous day"
+                  className="rounded-xl p-1.5 text-zinc-300 transition hover:bg-white/10 hover:text-white active:scale-90"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <label className="inline-flex flex-1 items-center justify-center gap-1.5 px-2 py-1 sm:flex-none">
+                  <Calendar className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+                  <input
+                    type="date"
+                    max={localToday}
+                    value={selectedDate}
+                    onChange={(e) => setSelectedDate(e.target.value)}
+                    className="bg-transparent font-pricing text-xs font-medium text-white outline-none [color-scheme:dark]"
+                  />
+                </label>
+                {!isTodaySelected && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDate(localToday)}
+                    className="rounded-lg bg-amber-400/20 px-2 py-1 text-[10px] font-semibold text-amber-200 transition hover:bg-amber-400/30"
+                  >
+                    Today
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={isTodaySelected}
+                  onClick={() =>
+                    setSelectedDate(
+                      shiftDateString(selectedDate || localToday, 1)
+                    )
+                  }
+                  aria-label="Next day"
+                  title="Next day"
+                  className="rounded-xl p-1.5 text-zinc-300 transition hover:bg-white/10 hover:text-white active:scale-90 disabled:opacity-30"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
             )}
           </div>
         </section>
@@ -1280,7 +1345,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
               </span>
               <IndianRupee className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
             </div>
-            <p className="mt-1.5 text-xl font-bold text-white tabular-nums sm:text-2xl">
+            <p className="font-pricing mt-1.5 text-xl font-semibold text-white tabular-nums sm:text-2xl">
               ₹{summary.totalRevenue.toFixed(2)}
             </p>
             <p className="mt-1 text-[11px] text-zinc-400">
@@ -1295,7 +1360,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
               </span>
               <Banknote className="h-3.5 w-3.5 shrink-0" />
             </div>
-            <p className="mt-1.5 text-xl font-bold text-emerald-300 tabular-nums sm:text-2xl">
+            <p className="font-pricing mt-1.5 text-xl font-semibold text-emerald-300 tabular-nums sm:text-2xl">
               ₹{summary.cashTotal.toFixed(2)}
             </p>
             <p className="mt-1 text-[11px] text-zinc-400">
@@ -1310,7 +1375,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
               </span>
               <QrCode className="h-3.5 w-3.5 shrink-0" />
             </div>
-            <p className="mt-1.5 text-xl font-bold text-sky-300 tabular-nums sm:text-2xl">
+            <p className="font-pricing mt-1.5 text-xl font-semibold text-sky-300 tabular-nums sm:text-2xl">
               ₹{summary.upiTotal.toFixed(2)}
             </p>
             <p className="mt-1 text-[11px] text-zinc-400">
@@ -1331,7 +1396,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
               </span>
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
             </div>
-            <p className="mt-1.5 text-xl font-bold text-rose-300 tabular-nums sm:text-2xl">
+            <p className="font-pricing mt-1.5 text-xl font-semibold text-rose-300 tabular-nums sm:text-2xl">
               {summary.cancelledCount}
             </p>
             <p className="mt-1 text-[11px] text-zinc-400">

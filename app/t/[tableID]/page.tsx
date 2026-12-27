@@ -587,40 +587,107 @@ function PlayerTablePageInner() {
             </div>
           )}
 
-          <div className="relative py-2">
-            {isRunning && !isPaused && (
-              <div className="pointer-events-none absolute inset-0 mx-auto h-24 w-60 rounded-full bg-emerald-400/20 blur-2xl animate-baize-pulse" />
-            )}
-            <p className="font-timer relative text-[3.4rem] font-light leading-none tracking-[0.04em] text-[#fffdf7] tabular-nums drop-shadow-[0_4px_18px_rgba(0,0,0,0.55)] sm:text-[3.85rem]">
-              {hh}:{mm}:{ss}
-            </p>
-          </div>
+          {/* Circular Chronograph Baize Progress Ring */}
+          {(() => {
+            const radius = 104;
+            const circumference = 2 * Math.PI * radius;
+            const ringPct = session ? Math.max(2, minuteProgressPct) : 100;
+            const dashOffset =
+              circumference - (ringPct / 100) * circumference;
+            const strokeGradId = isPaused
+              ? "ringGradPaused"
+              : isStopRequested
+              ? "ringGradStop"
+              : session
+              ? "ringGradLive"
+              : "ringGradIdle";
 
-          {session && (
-            <div className="mx-auto mt-5 max-w-[250px]">
-              <div className="h-1.5 w-full overflow-hidden rounded-full border border-white/10 bg-black/40 p-[1px]">
-                <div
-                  className={`h-full rounded-full transition-all duration-700 ease-out ${
-                    isPaused
-                      ? "bg-sky-400"
-                      : isStopRequested
-                      ? "bg-gradient-to-r from-amber-400 via-[#f3d59b] to-emerald-400"
-                      : "bg-gradient-to-r from-emerald-500 via-teal-300 to-[#f3d59b]"
-                  }`}
-                  style={{ width: `${Math.max(4, minuteProgressPct)}%` }}
-                />
+            return (
+              <div className="relative mx-auto flex h-[238px] w-[238px] items-center justify-center sm:h-[254px] sm:w-[254px]">
+                {isRunning && !isPaused && (
+                  <div className="pointer-events-none absolute inset-4 rounded-full bg-emerald-400/15 blur-2xl animate-baize-pulse" />
+                )}
+
+                <svg
+                  viewBox="0 0 240 240"
+                  className="absolute inset-0 h-full w-full -rotate-90"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <linearGradient id="ringGradLive" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#10b981" />
+                      <stop offset="55%" stopColor="#2dd4bf" />
+                      <stop offset="100%" stopColor="#f3d59b" />
+                    </linearGradient>
+                    <linearGradient id="ringGradStop" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#f59e0b" />
+                      <stop offset="100%" stopColor="#f8e6bd" />
+                    </linearGradient>
+                    <linearGradient id="ringGradPaused" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#38bdf8" />
+                      <stop offset="100%" stopColor="#93c5fd" />
+                    </linearGradient>
+                    <linearGradient id="ringGradIdle" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="rgba(243,213,155,0.32)" />
+                      <stop offset="100%" stopColor="rgba(16,185,129,0.22)" />
+                    </linearGradient>
+                  </defs>
+
+                  {/* Outer dial base track */}
+                  <circle
+                    cx="120"
+                    cy="120"
+                    r={radius}
+                    fill="rgba(0,0,0,0.28)"
+                    stroke="rgba(255,255,255,0.08)"
+                    strokeWidth="6"
+                  />
+
+                  {/* Subtle inner brass hairline */}
+                  <circle
+                    cx="120"
+                    cy="120"
+                    r={radius - 11}
+                    fill="none"
+                    stroke="rgba(243,213,155,0.14)"
+                    strokeWidth="1"
+                    strokeDasharray="2 6"
+                  />
+
+                  {/* Live animated progress arc */}
+                  <circle
+                    cx="120"
+                    cy="120"
+                    r={radius}
+                    fill="none"
+                    stroke={`url(#${strokeGradId})`}
+                    strokeWidth={session ? "6.5" : "2.5"}
+                    strokeLinecap="round"
+                    strokeDasharray={circumference}
+                    strokeDashoffset={dashOffset}
+                    className="transition-[stroke-dashoffset] duration-700 ease-out"
+                  />
+                </svg>
+
+                <div className="relative z-10 flex flex-col items-center justify-center px-3">
+                  <p className="font-pricing relative text-[2.35rem] font-semibold leading-none tracking-tight text-[#fffdf7] tabular-nums drop-shadow-[0_4px_18px_rgba(0,0,0,0.55)] sm:text-[2.6rem]">
+                    {hh}:{mm}:{ss}
+                  </p>
+                  <p className="mt-2.5 text-[11px] font-medium tracking-wide text-zinc-400">
+                    {session?.stopped_at
+                      ? `Closed ${formatClockTime(session.stopped_at)}`
+                      : isPaused
+                      ? "Paused time unbilled"
+                      : session
+                      ? `Minute ${billedMinutes} in play`
+                      : "Ready to break"}
+                  </p>
+                </div>
               </div>
-              <p className="mt-1.5 text-[11px] tracking-wide text-zinc-400">
-                {session.stopped_at
-                  ? `Frame closed at ${formatClockTime(session.stopped_at)}`
-                  : isPaused
-                  ? "Paused time is not billed"
-                  : `Minute ${billedMinutes} in play`}
-              </p>
-            </div>
-          )}
+            );
+          })()}
 
-          <div className="mt-5 flex flex-col items-center">
+          <div className="mt-4 flex flex-col items-center">
             <span className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#f3d59b]/80">
               {isFinalBillReady
                 ? "Total Settlement"
@@ -628,13 +695,13 @@ function PlayerTablePageInner() {
                 ? "Current Frame Charge"
                 : "Hourly Tariff"}
             </span>
-            <p className="font-timer mt-1.5 bg-gradient-to-b from-[#fffdf7] via-[#f8e6bd] to-[#d4af37] bg-clip-text text-[2.45rem] font-medium leading-tight tracking-tight text-transparent tabular-nums">
+            <p className="font-pricing mt-1.5 bg-gradient-to-b from-[#fffdf7] via-[#f8e6bd] to-[#d4af37] bg-clip-text text-[2.45rem] font-semibold leading-tight tracking-tight text-transparent tabular-nums">
               {session ? (
                 <>₹{liveAmount.toFixed(2)}</>
               ) : (
                 <>
                   ₹{rate.toFixed(2)}
-                  <span className="ml-0.5 text-xl font-light text-[#f3d59b]/80">
+                  <span className="ml-0.5 text-xl font-normal text-[#f3d59b]/80">
                     /hr
                   </span>
                 </>

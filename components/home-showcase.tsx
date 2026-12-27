@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   CheckCircle2,
+  ChevronDown,
   ClipboardCheck,
   Crown,
   IndianRupee,
@@ -24,6 +25,25 @@ import {
 } from "lucide-react";
 import { fetchJson } from "@/lib/fetch-json";
 import { toWhatsAppDigits } from "@/lib/player-info";
+
+const FAQS = [
+  {
+    q: "How does Locked UPI stop players from paying less?",
+    a: "When a table stops, Framely embeds the exact computed rupee amount (am=...) directly into your club's UPI QR and deep link. Payment apps like GPay, PhonePe, and Paytm lock that amount so players cannot edit it down.",
+  },
+  {
+    q: "What if counter staff cancel a frame or undercount cash?",
+    a: "Every cancellation requires a written reason and is permanently stamped with elapsed time in your Owner Audit Log. Shift Handover also compares actual drawer cash against cash frames settled during that shift.",
+  },
+  {
+    q: "Do I need special billing hardware or tablets?",
+    a: "No. Framely runs directly in Safari or Chrome on any phone, iPad, Android tablet, or counter laptop. You simply print your table QR cards from the Staff Console and place them beside each table.",
+  },
+  {
+    q: "How do the 7-day free trial and ₹1,500 one-time setup work?",
+    a: "You can launch your club immediately with all features unlocked for 7 days without entering a card. Afterwards, pick Starter (₹399/mo or ₹3,999/yr) or Pro (₹599/mo or ₹5,999/yr), plus ₹1,500 one-time done-for-you club setup.",
+  },
+];
 
 const FEATURES = [
   {
@@ -144,6 +164,7 @@ export function HomeShowcase() {
   const [supportWhatsapp, setSupportWhatsapp] = useState<string | null>(null);
   const [billingCycle, setBillingCycle] = useState<"monthly" | "annual">("annual");
   const [selectedPlan, setSelectedPlan] = useState<"starter" | "pro">("pro");
+  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
 
   // Signup state
   const [clubName, setClubName] = useState("");
@@ -603,6 +624,46 @@ export function HomeShowcase() {
                   Start 7-Day Free Trial →
                 </a>
               )}
+            </div>
+          </div>
+        </RevealBlock>
+
+        {/* Compact FAQ Accordion */}
+        <RevealBlock delayMs={210} className="pt-2">
+          <div className="liquid-glass rounded-[2rem] p-5 sm:p-7 space-y-4">
+            <div className="space-y-1">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-300">
+                Quick Answers
+              </p>
+              <h3 className="text-xl font-semibold tracking-tight text-white">
+                Common Questions from Club Owners
+              </h3>
+            </div>
+            <div className="divide-y divide-white/10">
+              {FAQS.map((faq, idx) => {
+                const open = openFaqIdx === idx;
+                return (
+                  <div key={faq.q} className="py-3 first:pt-1 last:pb-1">
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaqIdx(open ? null : idx)}
+                      className="flex w-full items-center justify-between gap-3 py-1 text-left text-xs sm:text-sm font-medium tracking-normal text-white transition hover:text-[#f8e6bd]"
+                    >
+                      <span>{faq.q}</span>
+                      <ChevronDown
+                        className={`h-4 w-4 shrink-0 text-zinc-400 transition-transform duration-200 ${
+                          open ? "rotate-180 text-[#f3d59b]" : ""
+                        }`}
+                      />
+                    </button>
+                    {open && (
+                      <p className="mt-2 pr-6 text-xs leading-relaxed tracking-normal text-zinc-300 animate-fade-up">
+                        {faq.a}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </RevealBlock>
