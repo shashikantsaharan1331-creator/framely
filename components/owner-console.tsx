@@ -1012,7 +1012,10 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
 
           <p className="text-center text-[11px] text-zinc-400">
             Forgot PIN or opening from a new device?{" "}
-            <Link href="/login" className="font-semibold text-amber-300 hover:underline">
+            <Link
+              href="/login"
+              className="font-semibold text-amber-300 whitespace-nowrap hover:underline"
+            >
               Sign in at /login →
             </Link>
           </p>

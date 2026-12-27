@@ -362,14 +362,16 @@ export function ProductDemoReel({
               aria-hidden="true"
             />
 
-            {/* Floating callout badges around phone on wide desktop only (never overlaps phone) */}
-            <div className="pointer-events-none absolute -left-2 top-8 z-20 hidden xl:flex items-center gap-2 rounded-2xl border border-emerald-400/35 bg-zinc-950/90 px-3 py-2 text-[11px] font-semibold text-emerald-200 shadow-xl backdrop-blur-md animate-phone-float">
-              <Sparkles className="h-3.5 w-3.5 text-emerald-300" />
-              iPhone &amp; Android Ready
-            </div>
-            <div className="pointer-events-none absolute -right-2 bottom-20 z-20 hidden xl:flex items-center gap-2 rounded-2xl border border-[#f3d59b]/35 bg-zinc-950/90 px-3 py-2 text-[11px] font-semibold text-[#f8e6bd] shadow-xl backdrop-blur-md animate-orb-reverse">
-              <Lock className="h-3.5 w-3.5 text-[#d4af37]" />
-              Exact-Rupee UPI Lock
+            {/* Clean top badges clear of the phone bezel */}
+            <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-semibold text-emerald-200">
+                <Sparkles className="h-3 w-3 text-emerald-300" />
+                iPhone &amp; Android Ready
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#f3d59b]/30 bg-[#d4af37]/10 px-3 py-1 text-[11px] font-semibold text-[#f8e6bd]">
+                <Lock className="h-3 w-3 text-[#d4af37]" />
+                Exact-Rupee UPI Lock
+              </span>
             </div>
 
             {/* iPhone 15 Pro Hardware Frame */}

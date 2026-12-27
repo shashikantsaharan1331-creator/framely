@@ -813,7 +813,10 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
           <div className="space-y-2 border-t border-white/10 pt-4 text-center text-[11px] text-zinc-400">
             <p>
               Wrong club or need portal login?{" "}
-              <Link href="/login" className="font-semibold text-emerald-300 hover:underline">
+              <Link
+                href="/login"
+                className="font-semibold text-emerald-300 whitespace-nowrap hover:underline"
+              >
                 Club Portal (/login) →
               </Link>
             </p>
