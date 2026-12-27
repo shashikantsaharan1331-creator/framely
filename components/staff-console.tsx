@@ -34,6 +34,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { fetchJson } from "@/lib/fetch-json";
+import { copyTextToClipboard } from "@/lib/clipboard";
 import { calculateHourlyBill, type PricingRules } from "@/lib/billing";
 import {
   buildWhatsAppBillReceipt,
@@ -553,12 +554,12 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
   }
 
   async function handleCopyQrUrl(url: string) {
-    try {
-      await navigator.clipboard.writeText(url);
+    const copied = await copyTextToClipboard(url);
+    if (copied) {
       setCopiedQr(true);
       showToast("Table QR link copied!");
       setTimeout(() => setCopiedQr(false), 1800);
-    } catch {
+    } else {
       showToast("Copy blocked on this browser context", "error");
     }
   }

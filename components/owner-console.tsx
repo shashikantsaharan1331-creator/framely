@@ -45,6 +45,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { fetchJson } from "@/lib/fetch-json";
+import { copyTextToClipboard } from "@/lib/clipboard";
 import { calculateHourlyBill, type PricingRules } from "@/lib/billing";
 import { buildLockedUpiLink, isValidUpiId, parseUpiUri } from "@/lib/upi";
 import { toWhatsAppDigits } from "@/lib/player-info";
@@ -260,6 +261,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
   const [ownerToken, setOwnerToken] = useState<string | null>(null);
   const [restoring, setRestoring] = useState(true);
   const skipInitialSyncRef = useRef(false);
+  const summaryReqSeqRef = useRef(0);
   const [authError, setAuthError] = useState("");
   const [loadError, setLoadError] = useState("");
   const [unlocking, setUnlocking] = useState(false);
@@ -381,6 +383,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
       activeDate: string,
       activeToken?: string | null
     ): Promise<boolean> => {
+      const reqId = ++summaryReqSeqRef.current;
       setRefreshing(true);
       try {
         const params = new URLSearchParams({ range: activeRange });
@@ -402,6 +405,11 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
             cache: "no-store",
           }
         );
+
+        // Discard stale responses from superseded date/range requests or after lock.
+        if (reqId !== summaryReqSeqRef.current) {
+          return false;
+        }
 
         if (status === 401 || status === 429) {
           if (status === 401) {
@@ -436,13 +444,18 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
         setLoadError("");
         return true;
       } catch (e: unknown) {
+        if (reqId !== summaryReqSeqRef.current) {
+          return false;
+        }
         const msg =
           e instanceof Error ? e.message : "Failed to load owner summary";
         setLoadError(msg);
         setAuthError(msg);
         return false;
       } finally {
-        setRefreshing(false);
+        if (reqId === summaryReqSeqRef.current) {
+          setRefreshing(false);
+        }
       }
     },
     [clubKey, storageKey, tokenStorageKey]
@@ -500,6 +513,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
   }, [pin, ownerToken, range, selectedDate, loadSummary]);
 
   function lockOwnerVault() {
+    ++summaryReqSeqRef.current;
     sessionStorage.removeItem(storageKey);
     sessionStorage.removeItem(tokenStorageKey);
     sessionStorage.removeItem("framely_owner_pin_default");
@@ -1094,12 +1108,12 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
     : `https://wa.me/?text=${encodeURIComponent(eodSummaryText)}`;
 
   async function handleCopyEodSummary() {
-    try {
-      await navigator.clipboard.writeText(eodSummaryText);
+    const copied = await copyTextToClipboard(eodSummaryText);
+    if (copied) {
       setCopiedEod(true);
       showToast("WhatsApp EOD summary copied!");
       setTimeout(() => setCopiedEod(false), 2000);
-    } catch {
+    } else {
       showToast("Copy blocked on this browser context", "error");
     }
   }

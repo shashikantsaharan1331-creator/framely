@@ -14,6 +14,7 @@ import {
   Globe,
 } from "lucide-react";
 import { fetchJson } from "@/lib/fetch-json";
+import { copyTextToClipboard } from "@/lib/clipboard";
 import { PinKeypad } from "@/components/pin-keypad";
 import { ConsoleSkeleton } from "@/components/console-skeleton";
 
@@ -139,15 +140,13 @@ export function PrintableQrView({ clubKey }: { clubKey?: string }) {
   }
 
   async function copyUrl(tableId: string, url: string) {
-    try {
-      await navigator.clipboard.writeText(url);
+    const copied = await copyTextToClipboard(url);
+    if (copied) {
       setCopiedId(tableId);
       setTimeout(
         () => setCopiedId((prev) => (prev === tableId ? null : prev)),
         1800
       );
-    } catch {
-      // Clipboard may be unavailable on non-HTTPS LAN origin
     }
   }
 
