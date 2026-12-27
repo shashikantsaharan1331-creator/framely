@@ -4,6 +4,7 @@ import { listAllClubsWithMeta, type PlanStatus } from "@/lib/club-config";
 import {
   getPlatformSettings,
   hashPassword,
+  listSupportTickets,
   verifySuperAdminRequest,
 } from "@/lib/security";
 import { hashPin } from "@/lib/staff-auth";
@@ -19,15 +20,19 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const [clubsWithMeta, platformSettings, { data: tables }, { data: sessions }] =
-      await Promise.all([
-        listAllClubsWithMeta(),
-        getPlatformSettings(),
-        supabaseAdmin.from("tables").select("id, club_id, status"),
-        supabaseAdmin
-          .from("sessions")
-          .select("id, table_id, status, amount_due"),
-      ]);
+    const [
+      clubsWithMeta,
+      platformSettings,
+      supportTickets,
+      { data: tables },
+      { data: sessions },
+    ] = await Promise.all([
+      listAllClubsWithMeta(),
+      getPlatformSettings(),
+      listSupportTickets(),
+      supabaseAdmin.from("tables").select("id, club_id, status"),
+      supabaseAdmin.from("sessions").select("id, table_id, status, amount_due"),
+    ]);
 
     const tableRows = tables ?? [];
     const sessionRows = sessions ?? [];
@@ -66,6 +71,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       platformSettings,
       clubs,
+      supportTickets,
     });
   } catch (err: unknown) {
     return NextResponse.json(
@@ -88,6 +94,8 @@ export async function PATCH(req: NextRequest) {
     let body: {
       allowPublicSignup?: unknown;
       signupInviteCode?: unknown;
+      supportWhatsapp?: unknown;
+      supportEmail?: unknown;
       clubId?: unknown;
       planStatus?: unknown;
       extendDays?: unknown;
@@ -106,7 +114,9 @@ export async function PATCH(req: NextRequest) {
 
     if (
       typeof body.allowPublicSignup === "boolean" ||
-      body.signupInviteCode !== undefined
+      body.signupInviteCode !== undefined ||
+      body.supportWhatsapp !== undefined ||
+      body.supportEmail !== undefined
     ) {
       await logAuditEvent({
         sessionId: null,
@@ -120,6 +130,22 @@ export async function PATCH(req: NextRequest) {
                 signupInviteCode:
                   typeof body.signupInviteCode === "string"
                     ? body.signupInviteCode.trim() || null
+                    : null,
+              }
+            : {}),
+          ...(body.supportWhatsapp !== undefined
+            ? {
+                supportWhatsapp:
+                  typeof body.supportWhatsapp === "string"
+                    ? body.supportWhatsapp.trim() || null
+                    : null,
+              }
+            : {}),
+          ...(body.supportEmail !== undefined
+            ? {
+                supportEmail:
+                  typeof body.supportEmail === "string"
+                    ? body.supportEmail.trim() || null
                     : null,
               }
             : {}),

@@ -233,12 +233,31 @@ export async function verifySuperAdminRequest(req: NextRequest): Promise<{
 export type PlatformSettings = {
   allowPublicSignup: boolean;
   signupInviteCode: string | null;
+  supportWhatsapp: string | null;
+  supportEmail: string | null;
+};
+
+export type SupportTicket = {
+  id: string;
+  clubId: string;
+  clubName: string;
+  slug: string;
+  ownerName: string | null;
+  ownerEmail: string | null;
+  ownerPhone: string | null;
+  type: "feedback" | "issue";
+  subject: string;
+  message: string;
+  status: string;
+  createdAt: string;
 };
 
 export async function getPlatformSettings(): Promise<PlatformSettings> {
   const settings: PlatformSettings = {
     allowPublicSignup: true,
     signupInviteCode: null,
+    supportWhatsapp: null,
+    supportEmail: null,
   };
 
   const { data: logs } = await supabaseAdmin
@@ -258,10 +277,55 @@ export async function getPlatformSettings(): Promise<PlatformSettings> {
       if (parsed.signupInviteCode !== undefined) {
         settings.signupInviteCode = parsed.signupInviteCode || null;
       }
+      if (parsed.supportWhatsapp !== undefined) {
+        settings.supportWhatsapp = parsed.supportWhatsapp || null;
+      }
+      if (parsed.supportEmail !== undefined) {
+        settings.supportEmail = parsed.supportEmail || null;
+      }
     } catch {
       // ignore invalid log
     }
   }
 
   return settings;
+}
+
+export async function listSupportTickets(
+  clubId?: string
+): Promise<SupportTicket[]> {
+  const { data: logs } = await supabaseAdmin
+    .from("audit_logs")
+    .select("id, reason, created_at")
+    .eq("action", "club_support_ticket")
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  const tickets: SupportTicket[] = [];
+  for (const log of logs ?? []) {
+    if (!log.reason) continue;
+    try {
+      const parsed = JSON.parse(log.reason) as Partial<SupportTicket>;
+      if (!parsed.clubId || !parsed.subject || !parsed.message) continue;
+      if (clubId && parsed.clubId !== clubId) continue;
+      tickets.push({
+        id: log.id,
+        clubId: parsed.clubId,
+        clubName: parsed.clubName || "Snooker Club",
+        slug: parsed.slug || "",
+        ownerName: parsed.ownerName ?? null,
+        ownerEmail: parsed.ownerEmail ?? null,
+        ownerPhone: parsed.ownerPhone ?? null,
+        type: parsed.type === "issue" ? "issue" : "feedback",
+        subject: parsed.subject,
+        message: parsed.message,
+        status: parsed.status || "open",
+        createdAt: log.created_at,
+      });
+    } catch {
+      // ignore malformed log
+    }
+  }
+
+  return tickets;
 }

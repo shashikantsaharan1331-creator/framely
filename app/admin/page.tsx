@@ -39,12 +39,30 @@ type AdminClubRow = {
   };
 };
 
+type SupportTicketRow = {
+  id: string;
+  clubId: string;
+  clubName: string;
+  slug: string;
+  ownerName: string | null;
+  ownerEmail: string | null;
+  ownerPhone: string | null;
+  type: "feedback" | "issue";
+  subject: string;
+  message: string;
+  status: string;
+  createdAt: string;
+};
+
 type AdminOverview = {
   platformSettings: {
     allowPublicSignup: boolean;
     signupInviteCode: string | null;
+    supportWhatsapp: string | null;
+    supportEmail: string | null;
   };
   clubs: AdminClubRow[];
+  supportTickets: SupportTicketRow[];
 };
 
 const STORAGE_KEY = "framely_super_admin_key";
@@ -64,6 +82,8 @@ export default function SuperAdminPage() {
 
   // Platform settings editor
   const [inviteCodeInput, setInviteCodeInput] = useState("");
+  const [supportWhatsappInput, setSupportWhatsappInput] = useState("");
+  const [supportEmailInput, setSupportEmailInput] = useState("");
   const [savingPlatform, setSavingPlatform] = useState(false);
 
   // Reset modal
@@ -109,6 +129,8 @@ export default function SuperAdminPage() {
 
       setData(resData);
       setInviteCodeInput(resData.platformSettings.signupInviteCode ?? "");
+      setSupportWhatsappInput(resData.platformSettings.supportWhatsapp ?? "");
+      setSupportEmailInput(resData.platformSettings.supportEmail ?? "");
       setAuthError("");
       setActionError("");
       return true;
@@ -185,14 +207,18 @@ export default function SuperAdminPage() {
     setBusyClubId(null);
   }
 
-  async function handleSavePlatform(allowPublicSignup: boolean) {
+  async function handleSavePlatform(allowPublicSignup?: boolean) {
     setSavingPlatform(true);
     await patchAdmin(
       {
-        allowPublicSignup,
+        ...(typeof allowPublicSignup === "boolean"
+          ? { allowPublicSignup }
+          : {}),
         signupInviteCode: inviteCodeInput.trim() || null,
+        supportWhatsapp: supportWhatsappInput.trim() || null,
+        supportEmail: supportEmailInput.trim() || null,
       },
-      "Platform onboarding rules updated."
+      "Platform & support contact settings updated."
     );
     setSavingPlatform(false);
   }
@@ -406,6 +432,23 @@ export default function SuperAdminPage() {
             </span>
           </div>
 
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            <input
+              type="text"
+              value={supportWhatsappInput}
+              onChange={(e) => setSupportWhatsappInput(e.target.value)}
+              placeholder="Support WhatsApp (e.g. 919876543210)"
+              className="liquid-glass-subtle rounded-xl px-3.5 py-2 text-xs text-white outline-none focus:border-amber-400/60"
+            />
+            <input
+              type="email"
+              value={supportEmailInput}
+              onChange={(e) => setSupportEmailInput(e.target.value)}
+              placeholder="Support Email (e.g. support@framely.in)"
+              className="liquid-glass-subtle rounded-xl px-3.5 py-2 text-xs text-white outline-none focus:border-amber-400/60"
+            />
+          </div>
+
           <div className="flex flex-wrap items-center gap-2.5">
             <input
               type="text"
@@ -414,6 +457,14 @@ export default function SuperAdminPage() {
               placeholder="Optional invite code (e.g. FRAMELYVIP)"
               className="liquid-glass-subtle min-w-[220px] flex-1 rounded-xl px-3.5 py-2 text-xs text-white outline-none focus:border-amber-400/60"
             />
+            <button
+              type="button"
+              disabled={savingPlatform}
+              onClick={() => handleSavePlatform()}
+              className="rounded-xl border border-sky-400/40 bg-sky-500/20 px-4 py-2 text-xs font-bold text-sky-200 hover:bg-sky-500/30 disabled:opacity-50"
+            >
+              Save Support Contact
+            </button>
             <button
               type="button"
               disabled={savingPlatform}
@@ -432,6 +483,53 @@ export default function SuperAdminPage() {
             </button>
           </div>
         </section>
+
+        {(data?.supportTickets?.length ?? 0) > 0 && (
+          <section className="liquid-glass rounded-3xl p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-white">
+                Club Feedback & Issue Reports ({data?.supportTickets.length})
+              </h2>
+            </div>
+            <div className="space-y-2.5">
+              {data?.supportTickets.map((t) => (
+                <div
+                  key={t.id}
+                  className="liquid-glass-subtle rounded-2xl p-4 space-y-1.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                          t.type === "issue"
+                            ? "bg-rose-500/25 text-rose-200"
+                            : "bg-sky-500/20 text-sky-200"
+                        }`}
+                      >
+                        {t.type}
+                      </span>
+                      <span className="font-semibold text-sm text-white">
+                        {t.subject}
+                      </span>
+                    </div>
+                    <span className="text-[11px] text-zinc-400">
+                      {t.clubName} ({t.slug}) ·{" "}
+                      {new Date(t.createdAt).toLocaleString()}
+                    </span>
+                  </div>
+                  <p className="text-xs text-zinc-200 whitespace-pre-wrap">
+                    {t.message}
+                  </p>
+                  <p className="text-[11px] text-zinc-400">
+                    Owner: {t.ownerName || "—"}
+                    {t.ownerEmail ? ` · ${t.ownerEmail}` : ""}
+                    {t.ownerPhone ? ` · ${t.ownerPhone}` : ""}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {actionError && (
           <div className="flex items-center gap-2 rounded-2xl border border-rose-400/35 bg-rose-500/15 px-4 py-3 text-xs text-rose-200">

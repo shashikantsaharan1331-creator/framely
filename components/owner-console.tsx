@@ -32,6 +32,11 @@ import {
   Check,
   Trophy,
   ClipboardCheck,
+  UserCircle,
+  MessageSquare,
+  LifeBuoy,
+  Bug,
+  Mail,
 } from "lucide-react";
 import { fetchJson } from "@/lib/fetch-json";
 import { calculateHourlyBill, type PricingRules } from "@/lib/billing";
@@ -127,9 +132,30 @@ type ContactRow = {
   lastVisitAt: string;
 };
 
+type SupportTicketItem = {
+  id: string;
+  type: "feedback" | "issue";
+  subject: string;
+  message: string;
+  status: string;
+  createdAt: string;
+};
+
 type OwnerResponse = {
   clubName: string;
   club: ClubInfo | null;
+  ownerProfile?: {
+    ownerName: string | null;
+    email: string | null;
+    phone: string | null;
+    hasPassword: boolean;
+    createdAt: string;
+  };
+  supportContact?: {
+    whatsapp: string | null;
+    email: string | null;
+  };
+  supportTickets?: SupportTicketItem[];
   pricing?: PricingRules;
   subscription?: ClubSubscription;
   shifts?: {
@@ -270,6 +296,24 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
   const [newOwnerPin, setNewOwnerPin] = useState("");
   const [newOwnerPassword, setNewOwnerPassword] = useState("");
   const [planNotice, setPlanNotice] = useState("");
+
+  // Owner Profile, Support & Feedback/Issue modal
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [profileTab, setProfileTab] = useState<
+    "profile" | "support" | "report"
+  >("profile");
+  const [profileNameInput, setProfileNameInput] = useState("");
+  const [profileEmailInput, setProfileEmailInput] = useState("");
+  const [profilePhoneInput, setProfilePhoneInput] = useState("");
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileNotice, setProfileNotice] = useState("");
+  const [profileError, setProfileError] = useState("");
+  const [ticketType, setTicketType] = useState<"feedback" | "issue">("issue");
+  const [ticketSubject, setTicketSubject] = useState("");
+  const [ticketMessage, setTicketMessage] = useState("");
+  const [ticketSaving, setTicketSaving] = useState(false);
+  const [ticketNotice, setTicketNotice] = useState("");
+  const [ticketError, setTicketError] = useState("");
 
   // WhatsApp Retention Broadcast state
   const [broadcastMessage, setBroadcastMessage] = useState(
@@ -745,6 +789,96 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
     }
   }
 
+  function openProfileModal(initialTab: "profile" | "support" | "report" = "profile") {
+    setProfileTab(initialTab);
+    setProfileNameInput(data?.ownerProfile?.ownerName || "");
+    setProfileEmailInput(data?.ownerProfile?.email || "");
+    setProfilePhoneInput(data?.ownerProfile?.phone || "");
+    setProfileNotice("");
+    setProfileError("");
+    setTicketNotice("");
+    setTicketError("");
+    setProfileModalOpen(true);
+  }
+
+  async function handleSaveOwnerProfile(e: React.FormEvent) {
+    e.preventDefault();
+    if (!pin && !ownerToken) return;
+    setProfileSaving(true);
+    setProfileError("");
+    setProfileNotice("");
+    try {
+      const { ok, data: resData } = await fetchJson("/api/owner/settings", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          ...getAuthHeaders(),
+        },
+        body: JSON.stringify({
+          clubId: data?.club?.id,
+          clubKey,
+          ownerName: profileNameInput.trim(),
+          ownerEmail: profileEmailInput.trim(),
+          ownerPhone: profilePhoneInput.trim(),
+        }),
+      });
+      if (!ok) {
+        setProfileError(resData.error || "Failed to update profile");
+        return;
+      }
+      setProfileNotice("Owner profile details saved.");
+      await loadSummary(pin, range, selectedDate, ownerToken);
+    } catch (err: unknown) {
+      setProfileError(
+        err instanceof Error ? err.message : "Failed to update profile"
+      );
+    } finally {
+      setProfileSaving(false);
+    }
+  }
+
+  async function handleSubmitSupportTicket(e: React.FormEvent) {
+    e.preventDefault();
+    if (!pin && !ownerToken) return;
+    setTicketSaving(true);
+    setTicketError("");
+    setTicketNotice("");
+    try {
+      const { ok, data: resData } = await fetchJson("/api/owner/support", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...getAuthHeaders(),
+        },
+        body: JSON.stringify({
+          clubId: data?.club?.id,
+          clubKey,
+          type: ticketType,
+          subject: ticketSubject.trim(),
+          message: ticketMessage.trim(),
+        }),
+      });
+      if (!ok) {
+        setTicketError(resData.error || "Failed to submit message");
+        return;
+      }
+      setTicketSubject("");
+      setTicketMessage("");
+      setTicketNotice(
+        ticketType === "issue"
+          ? "Issue reported! Framely Support has logged your report."
+          : "Thank you for your feedback! Sent to Framely Admin."
+      );
+      await loadSummary(pin, range, selectedDate, ownerToken);
+    } catch (err: unknown) {
+      setTicketError(
+        err instanceof Error ? err.message : "Failed to submit message"
+      );
+    } finally {
+      setTicketSaving(false);
+    }
+  }
+
   if (!pin && !ownerToken) {
     return (
       <main className="snooker-baize-bg relative flex min-h-screen items-center justify-center overflow-hidden p-6 text-white">
@@ -919,6 +1053,14 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
             >
               <Plus className="h-3.5 w-3.5" />
               Add Table
+            </button>
+            <button
+              type="button"
+              onClick={() => openProfileModal("profile")}
+              className="liquid-pill inline-flex items-center gap-1.5 rounded-xl border-amber-300/35 bg-amber-400/15 px-3.5 py-2 text-xs font-semibold text-amber-100 hover:bg-amber-400/25"
+            >
+              <UserCircle className="h-3.5 w-3.5 text-amber-300" />
+              Profile
             </button>
             <button
               type="button"
@@ -2059,6 +2201,378 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
               <p className="rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-3 py-2 text-xs text-emerald-200">
                 {planNotice}
               </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Owner Profile, Support & Feedback / Issue Report Modal */}
+      {profileModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          onClick={() => setProfileModalOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="liquid-glass max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-[2rem] border-amber-400/30 p-6 animate-fade-up"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full border border-amber-300/35 bg-amber-500/20 text-amber-200">
+                  <UserCircle className="h-5 w-5" />
+                </span>
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-widest text-amber-300">
+                    {data?.club?.name || data?.clubName}
+                  </p>
+                  <h2 className="text-lg font-bold">Owner Profile & Support</h2>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setProfileModalOpen(false)}
+                className="liquid-pill rounded-full p-1.5 text-zinc-400 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-white/10 bg-black/30 p-1 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setProfileTab("profile")}
+                className={`flex items-center justify-center gap-1.5 rounded-xl py-2 transition ${
+                  profileTab === "profile"
+                    ? "bg-amber-400 text-zinc-950 shadow"
+                    : "text-zinc-300 hover:text-white"
+                }`}
+              >
+                <UserCircle className="h-3.5 w-3.5" />
+                My Profile
+              </button>
+              <button
+                type="button"
+                onClick={() => setProfileTab("support")}
+                className={`flex items-center justify-center gap-1.5 rounded-xl py-2 transition ${
+                  profileTab === "support"
+                    ? "bg-emerald-400 text-emerald-950 shadow"
+                    : "text-zinc-300 hover:text-white"
+                }`}
+              >
+                <LifeBuoy className="h-3.5 w-3.5" />
+                Support
+              </button>
+              <button
+                type="button"
+                onClick={() => setProfileTab("report")}
+                className={`flex items-center justify-center gap-1.5 rounded-xl py-2 transition ${
+                  profileTab === "report"
+                    ? "bg-sky-400 text-slate-950 shadow"
+                    : "text-zinc-300 hover:text-white"
+                }`}
+              >
+                <Bug className="h-3.5 w-3.5" />
+                Feedback / Issue
+              </button>
+            </div>
+
+            {profileTab === "profile" && (
+              <div className="space-y-4">
+                <div className="liquid-glass-subtle grid grid-cols-2 gap-3 rounded-2xl p-4 text-xs">
+                  <div>
+                    <p className="text-[10px] uppercase tracking-wider text-zinc-400">
+                      Club Name
+                    </p>
+                    <p className="mt-0.5 font-semibold text-white">
+                      {data?.club?.name || data?.clubName}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] uppercase tracking-wider text-zinc-400">
+                      Club Slug
+                    </p>
+                    <p className="mt-0.5 font-mono text-emerald-300">
+                      {data?.club?.slug || clubKey || "default"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] uppercase tracking-wider text-zinc-400">
+                      UPI ID
+                    </p>
+                    <p className="mt-0.5 font-mono text-zinc-200">
+                      {data?.club?.upi_id || "—"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] uppercase tracking-wider text-zinc-400">
+                      Plan Status
+                    </p>
+                    <p className="mt-0.5 font-bold uppercase text-amber-300">
+                      {sub?.planStatus || "trial"}
+                      {sub?.planStatus === "trial" ? ` (${sub.daysLeft}d left)` : ""}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] uppercase tracking-wider text-zinc-400">
+                      Login Password
+                    </p>
+                    <p className="mt-0.5 text-zinc-200">
+                      {data?.ownerProfile?.hasPassword ? "Set ✓" : "Not set yet"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] uppercase tracking-wider text-zinc-400">
+                      Member Since
+                    </p>
+                    <p className="mt-0.5 text-zinc-200">
+                      {data?.ownerProfile?.createdAt
+                        ? formatDateTime(data.ownerProfile.createdAt)
+                        : "—"}
+                    </p>
+                  </div>
+                </div>
+
+                <form onSubmit={handleSaveOwnerProfile} className="space-y-3 text-xs">
+                  <p className="font-semibold text-zinc-200">
+                    Your Contact Details
+                  </p>
+                  <label className="block space-y-1">
+                    <span className="text-zinc-400">Owner Full Name</span>
+                    <input
+                      type="text"
+                      minLength={2}
+                      maxLength={60}
+                      value={profileNameInput}
+                      onChange={(e) => setProfileNameInput(e.target.value)}
+                      placeholder="Your name"
+                      className="liquid-glass-subtle w-full rounded-xl px-3.5 py-2 text-sm text-white outline-none focus:border-amber-400/60"
+                    />
+                  </label>
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    <label className="block space-y-1">
+                      <span className="text-zinc-400">Email</span>
+                      <input
+                        type="email"
+                        value={profileEmailInput}
+                        onChange={(e) => setProfileEmailInput(e.target.value)}
+                        placeholder="owner@club.com"
+                        className="liquid-glass-subtle w-full rounded-xl px-3.5 py-2 text-sm text-white outline-none focus:border-amber-400/60"
+                      />
+                    </label>
+                    <label className="block space-y-1">
+                      <span className="text-zinc-400">Mobile Number</span>
+                      <input
+                        type="tel"
+                        value={profilePhoneInput}
+                        onChange={(e) => setProfilePhoneInput(e.target.value)}
+                        placeholder="9876543210"
+                        className="liquid-glass-subtle w-full rounded-xl px-3.5 py-2 text-sm text-white outline-none focus:border-amber-400/60"
+                      />
+                    </label>
+                  </div>
+
+                  {profileError && (
+                    <p className="rounded-xl border border-rose-400/30 bg-rose-500/15 px-3 py-2 text-xs text-rose-200">
+                      {profileError}
+                    </p>
+                  )}
+                  {profileNotice && (
+                    <p className="rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-3 py-2 text-xs text-emerald-200">
+                      {profileNotice}
+                    </p>
+                  )}
+
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="submit"
+                      disabled={profileSaving}
+                      className="flex-1 rounded-xl border border-amber-300/40 bg-amber-500/20 py-2.5 font-bold text-amber-200 hover:bg-amber-500/30 disabled:opacity-50"
+                    >
+                      {profileSaving ? "Saving…" : "Save Profile Details"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileModalOpen(false);
+                        setPlanNotice("");
+                        setPlanModalOpen(true);
+                      }}
+                      className="liquid-pill rounded-xl px-4 py-2.5 font-semibold text-zinc-200 hover:bg-white/10"
+                    >
+                      Change PIN / Password →
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
+
+            {profileTab === "support" && (
+              <div className="space-y-4 text-xs">
+                <div className="liquid-glass-subtle rounded-2xl p-4 space-y-3">
+                  <p className="font-semibold text-white">
+                    Contact Framely Support
+                  </p>
+                  <p className="text-zinc-300 leading-relaxed">
+                    Need help activating your subscription, resetting staff access, or troubleshooting a table? Reach out directly:
+                  </p>
+
+                  {data?.supportContact?.whatsapp || data?.supportContact?.email ? (
+                    <div className="flex flex-wrap gap-2.5 pt-1">
+                      {data.supportContact.whatsapp && (
+                        <a
+                          href={`https://wa.me/${toWhatsAppDigits(
+                            data.supportContact.whatsapp
+                          )}?text=${encodeURIComponent(
+                            `Hi Framely Support! Club: ${
+                              data?.club?.name || data?.clubName
+                            } (${data?.club?.slug || "default"}).`
+                          )}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/20 px-4 py-3 font-bold text-emerald-200 hover:bg-emerald-500/30"
+                        >
+                          <MessageSquare className="h-4 w-4" />
+                          WhatsApp Support
+                        </a>
+                      )}
+                      {data.supportContact.email && (
+                        <a
+                          href={`mailto:${data.supportContact.email}?subject=${encodeURIComponent(
+                            `Framely Support - ${data?.club?.name || data?.clubName}`
+                          )}`}
+                          className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-sky-400/40 bg-sky-500/20 px-4 py-3 font-bold text-sky-200 hover:bg-sky-500/30"
+                        >
+                          <Mail className="h-4 w-4" />
+                          {data.supportContact.email}
+                        </a>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border border-amber-400/30 bg-amber-500/10 p-3 text-amber-100">
+                      Support phone & email are being configured. You can send an issue report or feedback directly to the Framely team right now using the button below.
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setProfileTab("report")}
+                  className="glass-shimmer flex w-full items-center justify-center gap-2 rounded-xl border border-sky-300/40 bg-gradient-to-r from-sky-400 to-cyan-300 py-3 font-bold text-slate-950"
+                >
+                  <Bug className="h-4 w-4" />
+                  Send Feedback or Report an Issue Directly →
+                </button>
+              </div>
+            )}
+
+            {profileTab === "report" && (
+              <div className="space-y-4 text-xs">
+                <form onSubmit={handleSubmitSupportTicket} className="space-y-3">
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setTicketType("issue")}
+                      className={`flex items-center justify-center gap-1.5 rounded-xl border py-2.5 font-semibold transition ${
+                        ticketType === "issue"
+                          ? "border-rose-400/50 bg-rose-500/20 text-rose-100"
+                          : "liquid-pill text-zinc-300"
+                      }`}
+                    >
+                      <Bug className="h-3.5 w-3.5" />
+                      Report an Issue
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTicketType("feedback")}
+                      className={`flex items-center justify-center gap-1.5 rounded-xl border py-2.5 font-semibold transition ${
+                        ticketType === "feedback"
+                          ? "border-sky-400/50 bg-sky-500/20 text-sky-100"
+                          : "liquid-pill text-zinc-300"
+                      }`}
+                    >
+                      <MessageSquare className="h-3.5 w-3.5" />
+                      Share Feedback
+                    </button>
+                  </div>
+
+                  <input
+                    type="text"
+                    required
+                    minLength={2}
+                    maxLength={100}
+                    value={ticketSubject}
+                    onChange={(e) => setTicketSubject(e.target.value)}
+                    placeholder={
+                      ticketType === "issue"
+                        ? "Short summary of the bug / issue"
+                        : "What would you like to see improved?"
+                    }
+                    className="liquid-glass-subtle w-full rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-sky-400/60"
+                  />
+
+                  <textarea
+                    rows={3}
+                    required
+                    minLength={5}
+                    maxLength={1500}
+                    value={ticketMessage}
+                    onChange={(e) => setTicketMessage(e.target.value)}
+                    placeholder="Describe what happened or share your suggestion…"
+                    className="liquid-glass-subtle w-full resize-none rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-sky-400/60"
+                  />
+
+                  {ticketError && (
+                    <p className="rounded-xl border border-rose-400/30 bg-rose-500/15 px-3 py-2 text-xs text-rose-200">
+                      {ticketError}
+                    </p>
+                  )}
+                  {ticketNotice && (
+                    <p className="rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-3 py-2 text-xs text-emerald-200">
+                      {ticketNotice}
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={ticketSaving}
+                    className="glass-shimmer flex w-full items-center justify-center gap-2 rounded-xl border border-sky-300/40 bg-gradient-to-r from-sky-400 to-cyan-300 py-3 font-bold text-slate-950 disabled:opacity-50"
+                  >
+                    {ticketSaving ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Send className="h-4 w-4" />
+                    )}
+                    {ticketType === "issue" ? "Submit Issue Report" : "Send Feedback"}
+                  </button>
+                </form>
+
+                {(data?.supportTickets?.length ?? 0) > 0 && (
+                  <div className="space-y-2 border-t border-white/10 pt-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                      Your Submitted Reports ({data?.supportTickets?.length})
+                    </p>
+                    <div className="max-h-40 space-y-2 overflow-y-auto pr-1">
+                      {data?.supportTickets?.map((t) => (
+                        <div
+                          key={t.id}
+                          className="liquid-glass-subtle rounded-xl p-3 space-y-1"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-semibold text-white">
+                              [{t.type === "issue" ? "Issue" : "Feedback"}]{" "}
+                              {t.subject}
+                            </span>
+                            <span className="text-[10px] text-zinc-400">
+                              {formatDateTime(t.createdAt)}
+                            </span>
+                          </div>
+                          <p className="text-zinc-300">{t.message}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
             )}
           </div>
         </div>

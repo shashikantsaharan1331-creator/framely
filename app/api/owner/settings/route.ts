@@ -16,6 +16,9 @@ export async function PATCH(req: NextRequest) {
       workerPin?: unknown;
       ownerPin?: unknown;
       ownerPassword?: unknown;
+      ownerName?: unknown;
+      ownerEmail?: unknown;
+      ownerPhone?: unknown;
     };
     try {
       body = await req.json();
@@ -78,13 +81,29 @@ export async function PATCH(req: NextRequest) {
       });
     }
 
+    const profileUpdates: Record<string, string> = {};
+    if (typeof body.ownerName === "string" && body.ownerName.trim().length >= 2) {
+      profileUpdates.ownerName = body.ownerName.trim().slice(0, 60);
+    }
+    if (typeof body.ownerEmail === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.ownerEmail.trim())) {
+      profileUpdates.email = body.ownerEmail.trim().toLowerCase();
+    }
+    if (typeof body.ownerPhone === "string") {
+      const digits = body.ownerPhone.replace(/\D/g, "");
+      if (digits.length >= 10 && digits.length <= 15) {
+        profileUpdates.phone = digits;
+      }
+    }
     if (typeof body.ownerPassword === "string" && body.ownerPassword.length >= 6) {
+      profileUpdates.passwordHash = hashPassword(body.ownerPassword);
+    }
+    if (Object.keys(profileUpdates).length > 0) {
       await logAuditEvent({
         sessionId: null,
         action: "club_config_updated",
         reason: JSON.stringify({
           clubId: club.id,
-          passwordHash: hashPassword(body.ownerPassword),
+          ...profileUpdates,
         }),
       });
     }

@@ -9,6 +9,7 @@ import {
 } from "@/lib/club-config";
 import { computeSessionPauseState } from "@/lib/pause-state";
 import { getClubShiftData } from "@/lib/shift";
+import { getPlatformSettings, listSupportTickets } from "@/lib/security";
 
 type RangeMode = "today" | "7d" | "all";
 
@@ -383,7 +384,11 @@ export async function GET(req: NextRequest) {
       };
     });
 
-    const shiftData = await getClubShiftData(club.id, club.created_at);
+    const [shiftData, platformSettings, supportTickets] = await Promise.all([
+      getClubShiftData(club.id, club.created_at),
+      getPlatformSettings(),
+      listSupportTickets(club.id),
+    ]);
 
     return NextResponse.json({
       clubName: club.name,
@@ -393,6 +398,18 @@ export async function GET(req: NextRequest) {
         upi_id: club.upi_id,
         slug: config.slug,
       },
+      ownerProfile: {
+        ownerName: config.ownerContact?.ownerName ?? null,
+        email: config.ownerContact?.email ?? null,
+        phone: config.ownerContact?.phone ?? null,
+        hasPassword: Boolean(config.ownerContact?.passwordHash),
+        createdAt: club.created_at,
+      },
+      supportContact: {
+        whatsapp: platformSettings.supportWhatsapp,
+        email: platformSettings.supportEmail,
+      },
+      supportTickets,
       pricing: config.pricing,
       subscription: config.subscription,
       shifts: shiftData,
