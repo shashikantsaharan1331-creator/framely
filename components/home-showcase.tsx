@@ -28,58 +28,58 @@ import { toWhatsAppDigits } from "@/lib/player-info";
 
 const FAQS = [
   {
-    q: "How does Locked UPI stop players from paying less?",
-    a: "When a table stops, Framely embeds the exact computed rupee amount (am=...) directly into your club's UPI QR and deep link. Payment apps like GPay, PhonePe, and Paytm lock that amount so players cannot edit it down.",
+    q: "How does Locked UPI block underpayment?",
+    a: "Exact computed rupees are baked into the QR & deep link so GPay/PhonePe/Paytm cannot edit the amount.",
   },
   {
-    q: "What if counter staff cancel a frame or undercount cash?",
-    a: "Every cancellation requires a written reason and is permanently stamped with elapsed time in your Owner Audit Log. Shift Handover also compares actual drawer cash against cash frames settled during that shift.",
+    q: "How are staff cash & cancellations tracked?",
+    a: "Every cancel requires a written reason in your Owner Audit Log, and Shift Handover compares drawer cash to settled frames.",
   },
   {
-    q: "Do I need special billing hardware or tablets?",
-    a: "No. Framely runs directly in Safari or Chrome on any phone, iPad, Android tablet, or counter laptop. You simply print your table QR cards from the Staff Console and place them beside each table.",
+    q: "Do I need special hardware?",
+    a: "No — works in Safari/Chrome on any phone, iPad, or laptop. Print QR standees directly from Staff Console.",
   },
   {
-    q: "How do the 7-day free trial and ₹1,500 one-time setup work?",
-    a: "You can launch your club immediately with all features unlocked for 7 days without entering a card. Afterwards, pick Starter (₹399/mo or ₹3,999/yr) or Pro (₹599/mo or ₹5,999/yr), plus ₹1,500 one-time done-for-you club setup.",
+    q: "How do the 7-day trial & ₹1,500 setup work?",
+    a: "Try free for 7 days without a card, then pick Starter (₹399/mo) or Pro (₹599/mo) + ₹1,500 one-time club onboarding.",
   },
 ];
 
 const FEATURES = [
   {
     icon: QrCode,
-    title: "Table-Side QR Timers",
-    desc: "Players scan a printed table QR, enter their name, and start their frame in seconds—no app download needed.",
+    title: "Table QR Timers",
+    desc: "Scan & start frame. Zero app install.",
     accent: "text-emerald-300 border-emerald-400/25 bg-emerald-500/15",
   },
   {
     icon: IndianRupee,
-    title: "Locked-Amount UPI & Split Pay",
-    desc: "Generates exact-rupee UPI QRs when a frame stops—no underpayment—plus fair split billing across players.",
+    title: "Locked UPI & Split",
+    desc: "Exact ₹ QR + instant split per player.",
     accent: "text-[#f8e6bd] border-[#f3d59b]/30 bg-[#d4af37]/15",
   },
   {
     icon: ShieldCheck,
-    title: "Anti-Skimming Owner Vault",
-    desc: "Track live Cash vs. UPI collections, every paused break, mandatory cancel reasons, and full audit history.",
+    title: "Anti-Skim Vault",
+    desc: "Live Cash vs UPI & cancel audit logs.",
     accent: "text-amber-300 border-amber-400/25 bg-amber-500/15",
   },
   {
     icon: Timer,
-    title: "Staff Command & Pause Approvals",
-    desc: "Counter staff control tables with a 4-digit PIN, approve player pause requests, and send WhatsApp bill receipts.",
+    title: "Staff PIN Controls",
+    desc: "Approve pauses & send WhatsApp bills.",
     accent: "text-sky-300 border-sky-400/25 bg-sky-500/15",
   },
   {
     icon: ClipboardCheck,
-    title: "Shift Cash-in-Drawer Handover",
-    desc: "Reconcile outgoing staff shifts against expected cash totals (with optional drawer count) in one tap.",
+    title: "Shift Handover",
+    desc: "Cash drawer check in one tap.",
     accent: "text-teal-300 border-teal-400/25 bg-teal-500/15",
   },
   {
     icon: Tv,
-    title: "TV Lounge Display & Leaderboard",
-    desc: "Cast live table occupancy on your club TV wall and keep regulars coming back with player leaderboards.",
+    title: "TV Wall & Ranks",
+    desc: "Live floor screen + player leaderboard.",
     accent: "text-purple-300 border-purple-400/25 bg-purple-500/15",
   },
 ];
@@ -349,43 +349,45 @@ export function HomeShowcase() {
 
   return (
     <>
-      {/* Feature Grid with Scroll-Triggered Stagger */}
-      <section className="space-y-8">
-        <RevealBlock className="flex flex-wrap items-end justify-between gap-4 px-1">
-          <div className="space-y-1.5">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#f3d59b]">
-              Built for Modern Cue Lounges
+      {/* Compact 2-Column Mobile Bento Highlights */}
+      <section className="space-y-3.5 sm:space-y-6">
+        <RevealBlock className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f3d59b]">
+              Key Highlights
             </p>
-            <h2 className="font-luxury text-3xl font-semibold text-white sm:text-4xl">
-              Everything Your Club Needs
+            <h2 className="font-luxury text-xl font-semibold text-white sm:text-3xl">
+              Built for Modern Clubs
             </h2>
           </div>
           <Link
             href="/t"
-            className="liquid-pill inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-emerald-200 transition hover:scale-[1.02] hover:bg-white/10"
+            className="liquid-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold text-emerald-200 transition hover:bg-white/10 sm:text-xs"
           >
-            <Split className="h-3.5 w-3.5" />
-            Preview Player Table View →
+            <Split className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+            Table View →
           </Link>
         </RevealBlock>
 
-        <RevealBlock className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <RevealBlock className="grid grid-cols-2 gap-2.5 sm:gap-5 lg:grid-cols-3">
           {FEATURES.map((f) => {
             const Icon = f.icon;
             return (
               <article
                 key={f.title}
-                className="liquid-glass group h-full rounded-[2rem] p-7 sm:p-8 space-y-4 transition-all duration-300 hover:-translate-y-1 hover:border-[#f3d59b]/35 hover:shadow-[0_24px_50px_-16px_rgba(212,175,55,0.22)]"
+                className="liquid-glass group flex h-full flex-col justify-between rounded-2xl p-3.5 space-y-2 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#f3d59b]/35 sm:rounded-[1.75rem] sm:p-6 sm:space-y-3"
               >
-                <span
-                  className={`inline-flex h-12 w-12 items-center justify-center rounded-2xl border transition-transform duration-300 group-hover:scale-110 ${f.accent}`}
-                >
-                  <Icon className="h-5 w-5" />
-                </span>
-                <h3 className="text-lg font-bold tracking-tight text-white">
-                  {f.title}
-                </h3>
-                <p className="text-sm leading-relaxed text-zinc-300/95">
+                <div className="space-y-2">
+                  <span
+                    className={`inline-flex h-8 w-8 items-center justify-center rounded-xl border sm:h-10 sm:w-10 ${f.accent}`}
+                  >
+                    <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
+                  </span>
+                  <h3 className="text-xs font-bold leading-snug tracking-tight text-white sm:text-base">
+                    {f.title}
+                  </h3>
+                </div>
+                <p className="text-[11px] leading-snug text-zinc-300/90 sm:text-xs">
                   {f.desc}
                 </p>
               </article>
@@ -394,26 +396,23 @@ export function HomeShowcase() {
         </RevealBlock>
       </section>
 
-      {/* Transparent Pricing Tiers (Minimal Brand Typography + ₹1,500 One-Time Setup) */}
-      <section id="pricing" className="font-pricing scroll-mt-10 space-y-8">
-        <RevealBlock className="flex flex-wrap items-end justify-between gap-4 px-1">
-          <div className="space-y-1.5">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#f3d59b]">
-              Simple Transparent Pricing
+      {/* Compact Side-by-Side Pricing Cards */}
+      <section id="pricing" className="font-pricing scroll-mt-6 space-y-3.5 sm:space-y-6">
+        <RevealBlock className="flex flex-wrap items-center justify-between gap-2.5 px-0.5">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f3d59b]">
+              Pricing
             </p>
-            <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-              7-Day Free Trial, Then Pick Your Plan
+            <h2 className="text-xl font-semibold tracking-tight text-white sm:text-3xl">
+              7-Day Trial · Simple Plans
             </h2>
-            <p className="text-xs sm:text-sm font-normal tracking-normal text-zinc-400">
-              Start with every feature unlocked for 7 days. Subscription + ₹1,500 one-time club setup.
-            </p>
           </div>
 
-          <div className="liquid-pill inline-flex items-center rounded-2xl p-1 text-xs font-medium tracking-normal">
+          <div className="liquid-pill inline-flex items-center rounded-xl p-1 text-[11px] font-medium sm:text-xs">
             <button
               type="button"
               onClick={() => setBillingCycle("monthly")}
-              className={`rounded-xl px-4 py-2 transition ${
+              className={`rounded-lg px-2.5 py-1.5 transition sm:px-4 ${
                 billingCycle === "monthly"
                   ? "bg-white/15 text-white"
                   : "text-zinc-400 hover:text-white"
@@ -424,7 +423,7 @@ export function HomeShowcase() {
             <button
               type="button"
               onClick={() => setBillingCycle("annual")}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 transition ${
+              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 transition sm:px-4 ${
                 billingCycle === "annual"
                   ? "bg-gradient-to-r from-[#d4af37] to-[#e5c158] text-zinc-950 font-semibold"
                   : "text-zinc-400 hover:text-white"
@@ -432,229 +431,190 @@ export function HomeShowcase() {
             >
               Annual
               <span
-                className={`rounded-full px-2 py-0.5 text-[10px] ${
+                className={`rounded-full px-1.5 py-0.5 text-[9px] sm:text-[10px] ${
                   billingCycle === "annual"
                     ? "bg-black/20 text-zinc-950"
                     : "bg-emerald-500/20 text-emerald-300"
                 }`}
               >
-                ~2 months free
+                -17%
               </span>
             </button>
           </div>
         </RevealBlock>
 
-        <RevealBlock className="grid gap-6 lg:grid-cols-2">
+        <RevealBlock className="grid grid-cols-2 gap-2.5 sm:gap-6">
           {/* Starter Plan */}
-          <article className="liquid-glass flex h-full flex-col justify-between rounded-[2.25rem] p-7 sm:p-9 space-y-6 transition-all duration-300 hover:-translate-y-1 hover:border-emerald-400/35">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-300">
-                      Starter
-                    </p>
-                    <h3 className="mt-0.5 text-2xl font-semibold tracking-tight text-white">
-                      Up to 4 Tables
-                    </h3>
-                  </div>
-                  <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-[11px] font-medium tracking-normal text-emerald-200">
-                    7-Day Free Trial
-                  </span>
-                </div>
-
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-baseline gap-2">
-                    <span className="text-4xl font-semibold tracking-tight text-white sm:text-5xl">
-                      {billingCycle === "monthly" ? "₹399" : "₹3,999"}
-                    </span>
-                    <span className="text-sm font-normal tracking-normal text-zinc-400">
-                      {billingCycle === "monthly" ? "/ month" : "/ year (~2 months free)"}
-                    </span>
-                  </div>
-                  <p className="text-xs font-medium tracking-normal text-emerald-300/95">
-                    + ₹1,500 one-time club setup
-                  </p>
-                </div>
-
-                <p className="text-xs font-normal tracking-normal text-zinc-400">
-                  {billingCycle === "monthly"
-                    ? "Or ₹3,999/yr billed annually (~2 months free)"
-                    : "Standard monthly rate: ₹399/mo · Save ₹789/yr on annual"}
+          <article className="liquid-glass flex h-full min-w-0 flex-col justify-between rounded-2xl p-3.5 space-y-3 transition-all duration-300 hover:border-emerald-400/35 sm:rounded-[2rem] sm:p-7 sm:space-y-5">
+            <div className="space-y-2 sm:space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-300 sm:text-xs">
+                  Starter
                 </p>
-
-                <ul className="space-y-2.5 pt-2 text-xs sm:text-sm font-normal tracking-normal text-zinc-200">
-                  {[
-                    "Up to 4 snooker / pool tables with printable QR standees",
-                    "Player mobile timer + Locked exact-rupee UPI checkout",
-                    "Staff PIN vault with sound chime alerts & Peak-Hour Waitlist",
-                    "Anti-skimming Owner Vault + Cash vs. UPI audit trail",
-                    "1-tap WhatsApp EOD summary & bill receipts",
-                  ].map((item) => (
-                    <li key={item} className="flex items-start gap-2">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
+                <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2 py-0.5 text-[9px] font-medium text-emerald-200 sm:text-[11px]">
+                  ≤4 Tables
+                </span>
               </div>
 
-              <a
-                href="#register"
-                onClick={() => {
-                  setSelectedPlan("starter");
-                  setTableCount("4");
-                  setAuthTab("signup");
-                }}
-                className="liquid-pill flex w-full items-center justify-center gap-2 rounded-2xl border-emerald-400/40 bg-emerald-500/20 py-3.5 text-sm font-semibold tracking-normal text-emerald-100 transition hover:bg-emerald-500/30 active:scale-[0.985]"
-              >
-                Start Starter 7-Day Trial
-                <ArrowRight className="h-4 w-4" />
-              </a>
-            </article>
+              <div>
+                <div className="flex flex-wrap items-baseline gap-1">
+                  <span className="text-2xl font-semibold tracking-tight text-white sm:text-4xl">
+                    {billingCycle === "monthly" ? "₹399" : "₹3,999"}
+                  </span>
+                  <span className="text-[11px] text-zinc-400 sm:text-sm">
+                    {billingCycle === "monthly" ? "/mo" : "/yr"}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-[10px] font-medium text-emerald-300/95 sm:text-xs">
+                  + ₹1,500 setup
+                </p>
+              </div>
+
+              <ul className="space-y-1.5 pt-1 text-[11px] text-zinc-200 sm:space-y-2 sm:text-xs">
+                {[
+                  "Up to 4 QR tables",
+                  "Locked UPI & Split pay",
+                  "Owner Vault & WhatsApp",
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-1.5">
+                    <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-emerald-400 sm:h-3.5 sm:w-3.5" />
+                    <span className="leading-tight">{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <a
+              href="#register"
+              onClick={() => {
+                setSelectedPlan("starter");
+                setTableCount("4");
+                setAuthTab("signup");
+              }}
+              className="liquid-pill flex w-full items-center justify-center gap-1 rounded-xl border-emerald-400/40 bg-emerald-500/20 py-2 text-[11px] font-semibold text-emerald-100 transition hover:bg-emerald-500/30 sm:rounded-2xl sm:py-3 sm:text-xs"
+            >
+              Start Starter
+              <ArrowRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+            </a>
+          </article>
 
           {/* Pro Plan */}
-          <article className="luxury-vault luxury-vault-glow relative flex h-full flex-col justify-between rounded-[2.25rem] border-[#f3d59b]/45 p-7 sm:p-9 space-y-6 transition-all duration-300 hover:-translate-y-1">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#f3d59b]">
-                      Pro · Unlimited
-                    </p>
-                    <h3 className="mt-0.5 text-2xl font-semibold tracking-tight text-white">
-                      Unlimited Tables
-                    </h3>
-                  </div>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-[#f3d59b]/50 bg-gradient-to-r from-[#d4af37]/30 to-amber-500/20 px-3 py-1 text-[11px] font-semibold tracking-normal text-[#f8e6bd]">
-                    <Crown className="h-3 w-3 text-[#d4af37]" />
-                    Recommended
-                  </span>
-                </div>
-
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-baseline gap-2">
-                    <span className="text-4xl font-semibold tracking-tight text-[#fffdf7] sm:text-5xl">
-                      {billingCycle === "monthly" ? "₹599" : "₹5,999"}
-                    </span>
-                    <span className="text-sm font-normal tracking-normal text-zinc-300">
-                      {billingCycle === "monthly" ? "/ month" : "/ year (~2 months free)"}
-                    </span>
-                  </div>
-                  <p className="text-xs font-medium tracking-normal text-[#f3d59b]">
-                    + ₹1,500 one-time club setup
-                  </p>
-                </div>
-
-                <p className="text-xs font-normal tracking-normal text-[#f3d59b]/85">
-                  {billingCycle === "monthly"
-                    ? "Or ₹5,999/yr billed annually (~2 months free)"
-                    : "Standard monthly rate: ₹599/mo · Save ₹1,189/yr on annual"}
+          <article className="luxury-vault luxury-vault-glow relative flex h-full min-w-0 flex-col justify-between rounded-2xl border-[#f3d59b]/45 p-3.5 space-y-3 transition-all duration-300 sm:rounded-[2rem] sm:p-7 sm:space-y-5">
+            <div className="space-y-2 sm:space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#f3d59b] sm:text-xs">
+                  Pro
                 </p>
-
-                <ul className="space-y-2.5 pt-2 text-xs sm:text-sm font-normal tracking-normal text-zinc-100">
-                  {[
-                    "Unlimited tables across your entire snooker & pool club",
-                    "Everything in Starter + Flexible peak hours & extra-player tariffs",
-                    "Live TV Lounge Board & public club Leaderboard",
-                    "Multi-shift Cash-in-Drawer handover & discrepancy protection",
-                    "WhatsApp retention broadcasts to bring back regulars",
-                  ].map((item) => (
-                    <li key={item} className="flex items-start gap-2">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#f3d59b]" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
+                <span className="inline-flex items-center gap-0.5 rounded-full border border-[#f3d59b]/50 bg-[#d4af37]/25 px-2 py-0.5 text-[9px] font-semibold text-[#f8e6bd] sm:text-[11px]">
+                  <Crown className="h-2.5 w-2.5 text-[#d4af37] sm:h-3 sm:w-3" />
+                  Unlimited
+                </span>
               </div>
 
+              <div>
+                <div className="flex flex-wrap items-baseline gap-1">
+                  <span className="text-2xl font-semibold tracking-tight text-[#fffdf7] sm:text-4xl">
+                    {billingCycle === "monthly" ? "₹599" : "₹5,999"}
+                  </span>
+                  <span className="text-[11px] text-zinc-300 sm:text-sm">
+                    {billingCycle === "monthly" ? "/mo" : "/yr"}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-[10px] font-medium text-[#f3d59b] sm:text-xs">
+                  + ₹1,500 setup
+                </p>
+              </div>
+
+              <ul className="space-y-1.5 pt-1 text-[11px] text-zinc-100 sm:space-y-2 sm:text-xs">
+                {[
+                  "Unlimited tables + TV Wall",
+                  "Peak pricing & Shift cash",
+                  "WhatsApp broadcasts",
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-1.5">
+                    <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-[#f3d59b] sm:h-3.5 sm:w-3.5" />
+                    <span className="leading-tight">{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <a
+              href="#register"
+              onClick={() => {
+                setSelectedPlan("pro");
+                setAuthTab("signup");
+              }}
+              className="glass-shimmer flex w-full items-center justify-center gap-1 rounded-xl border border-[#f3d59b]/55 bg-gradient-to-r from-[#d4af37] via-[#e5c158] to-[#c99b2e] py-2 text-[11px] font-semibold text-zinc-950 shadow-md transition hover:brightness-105 sm:rounded-2xl sm:py-3 sm:text-xs"
+            >
+              Start Pro
+              <ArrowRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+            </a>
+          </article>
+        </RevealBlock>
+
+        {/* Compact Onboarding Setup Bar + FAQ */}
+        <RevealBlock className="space-y-3">
+          <div className="liquid-glass-subtle flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border-[#f3d59b]/25 px-4 py-3 sm:px-6 sm:py-4">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#f3d59b]/35 bg-[#d4af37]/15 text-[#f3d59b]">
+                <Wrench className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-white">
+                  Club Onboarding ·{" "}
+                  <span className="text-amber-200">₹1,500 once</span>
+                </p>
+                <p className="truncate text-[11px] text-zinc-400">
+                  Table rates, locked UPI QR &amp; staff setup
+                </p>
+              </div>
+            </div>
+
+            {supportWaHref ? (
+              <a
+                href={supportWaHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/20 px-3 py-1.5 text-[11px] font-semibold text-emerald-100 transition hover:bg-emerald-500/30"
+              >
+                <MessageCircle className="h-3.5 w-3.5 text-emerald-300" />
+                Book Setup
+              </a>
+            ) : (
               <a
                 href="#register"
-                onClick={() => {
-                  setSelectedPlan("pro");
-                  setAuthTab("signup");
-                }}
-                className="glass-shimmer flex w-full items-center justify-center gap-2 rounded-2xl border border-[#f3d59b]/55 bg-gradient-to-r from-[#d4af37] via-[#e5c158] to-[#c99b2e] py-3.5 text-sm font-semibold tracking-normal text-zinc-950 shadow-lg transition hover:brightness-105 active:scale-[0.985]"
+                className="inline-flex items-center gap-1 rounded-xl border border-[#f3d59b]/40 bg-[#d4af37]/15 px-3 py-1.5 text-[11px] font-semibold text-[#f8e6bd]"
               >
-                Start Pro 7-Day Free Trial
-                <ArrowRight className="h-4 w-4" />
+                Free Trial →
               </a>
-            </article>
-        </RevealBlock>
-
-        {/* One-Time Setup & Onboarding Card */}
-        <RevealBlock>
-          <div className="liquid-glass-subtle flex flex-wrap items-center justify-between gap-4 rounded-3xl border-[#f3d59b]/25 p-5 sm:px-7">
-            <div className="flex items-start gap-3.5">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#f3d59b]/35 bg-[#d4af37]/15 text-[#f3d59b]">
-                <Wrench className="h-5 w-5" />
-              </span>
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <h3 className="text-base font-semibold tracking-tight text-white">
-                    Club Setup &amp; Onboarding
-                  </h3>
-                  <span className="rounded-full border border-amber-400/35 bg-amber-500/15 px-3 py-0.5 text-xs font-semibold tracking-tight text-amber-200">
-                    ₹1,500 one-time
-                  </span>
-                </div>
-                <p className="text-xs font-normal tracking-normal text-zinc-300">
-                  Full club configuration: custom slug, all table rates &amp; peak-hour rules, locked UPI QR setup, printable table QR standees &amp; staff walkthrough.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5">
-              {supportWaHref ? (
-                <a
-                  href={supportWaHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/20 px-4 py-2.5 text-xs font-semibold tracking-normal text-emerald-100 transition hover:bg-emerald-500/30"
-                >
-                  <MessageCircle className="h-3.5 w-3.5 text-emerald-300" />
-                  Chat on WhatsApp to Book Demo
-                </a>
-              ) : (
-                <a
-                  href="#register"
-                  className="inline-flex items-center gap-2 rounded-xl border border-[#f3d59b]/40 bg-[#d4af37]/15 px-4 py-2.5 text-xs font-semibold tracking-normal text-[#f8e6bd] transition hover:bg-[#d4af37]/25"
-                >
-                  Start 7-Day Free Trial →
-                </a>
-              )}
-            </div>
+            )}
           </div>
-        </RevealBlock>
 
-        {/* Compact FAQ Accordion */}
-        <RevealBlock className="pt-2">
-          <div className="liquid-glass rounded-[2rem] p-5 sm:p-7 space-y-4">
-            <div className="space-y-1">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-300">
-                Quick Answers
-              </p>
-              <h3 className="text-xl font-semibold tracking-tight text-white">
-                Common Questions from Club Owners
-              </h3>
-            </div>
+          {/* Compact FAQ Accordion */}
+          <div className="liquid-glass rounded-2xl px-4 py-3 space-y-1 sm:rounded-3xl sm:p-6">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-300 pb-1">
+              Quick FAQ
+            </p>
             <div className="divide-y divide-white/10">
               {FAQS.map((faq, idx) => {
                 const open = openFaqIdx === idx;
                 return (
-                  <div key={faq.q} className="py-3 first:pt-1 last:pb-1">
+                  <div key={faq.q} className="py-2 first:pt-0.5 last:pb-0.5">
                     <button
                       type="button"
                       onClick={() => setOpenFaqIdx(open ? null : idx)}
-                      className="flex w-full items-center justify-between gap-3 py-1 text-left text-xs sm:text-sm font-medium tracking-normal text-white transition hover:text-[#f8e6bd]"
+                      className="flex w-full items-center justify-between gap-2 text-left text-xs font-medium text-white transition hover:text-[#f8e6bd]"
                     >
                       <span>{faq.q}</span>
                       <ChevronDown
-                        className={`h-4 w-4 shrink-0 text-zinc-400 transition-transform duration-200 ${
+                        className={`h-3.5 w-3.5 shrink-0 text-zinc-400 transition-transform duration-200 ${
                           open ? "rotate-180 text-[#f3d59b]" : ""
                         }`}
                       />
                     </button>
                     {open && (
-                      <p className="mt-2 pr-6 text-xs leading-relaxed tracking-normal text-zinc-300 animate-fade-up">
+                      <p className="mt-1.5 pr-4 text-[11px] leading-relaxed text-zinc-300 animate-fade-up">
                         {faq.a}
                       </p>
                     )}
@@ -666,100 +626,80 @@ export function HomeShowcase() {
         </RevealBlock>
       </section>
 
-      {/* Animated 3-Step Journey + Luxury Registration Vault */}
-      <section id="register" className="relative scroll-mt-10 space-y-14 sm:space-y-20 pt-4">
-        {/* Ambient floating orbs behind the registration section (desktop only to keep mobile scroll silky) */}
-        <div
-          className="pointer-events-none hidden sm:block absolute -left-16 top-16 h-56 w-56 rounded-full bg-emerald-500/15 blur-2xl animate-orb-slow"
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none hidden sm:block absolute -right-12 bottom-10 h-64 w-64 rounded-full bg-[#d4af37]/15 blur-2xl animate-orb-reverse"
-          aria-hidden="true"
-        />
-
-        {/* Animated 3-Step Bar */}
-        <RevealBlock className="liquid-glass relative overflow-hidden rounded-[2.25rem] p-7 sm:p-11 space-y-8">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="space-y-1.5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-emerald-300">
-                Quick Setup
-              </p>
-              <h2 className="font-luxury text-3xl font-semibold text-white sm:text-4xl">
-                Go Live in 3 Effortless Steps
-              </h2>
-            </div>
-            <span className="brass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-[#f8e6bd]">
-              <Sparkles className="h-3.5 w-3.5 text-[#d4af37]" />
-              No Card Required · 7-Day Free Trial
+      {/* Compact 3-Step Strip + Luxury Registration Vault */}
+      <section id="register" className="relative scroll-mt-6 space-y-5 sm:space-y-10">
+        {/* Compact 3-Step Bar */}
+        <RevealBlock className="liquid-glass relative overflow-hidden rounded-2xl p-4 space-y-3 sm:rounded-[2rem] sm:p-7 sm:space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-luxury text-lg font-semibold text-white sm:text-2xl">
+              Go Live in 3 Steps
+            </h2>
+            <span className="brass-pill inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#f8e6bd] sm:px-3 sm:py-1 sm:text-xs">
+              <Sparkles className="h-3 w-3 text-[#d4af37]" />
+              No Card Needed
             </span>
           </div>
 
-          <div className="space-y-6">
-            {/* Clean full-width animated progress beam above cards (no text overlap) */}
-            <div
-              className="h-[2px] w-full overflow-hidden rounded-full bg-white/10"
-              aria-hidden="true"
-            >
-              <div className="step-beam h-full w-full bg-gradient-to-r from-emerald-400 via-[#f3d59b] to-amber-400" />
-            </div>
+          <div
+            className="h-[2px] w-full overflow-hidden rounded-full bg-white/10"
+            aria-hidden="true"
+          >
+            <div className="step-beam h-full w-full bg-gradient-to-r from-emerald-400 via-[#f3d59b] to-amber-400" />
+          </div>
 
-            <div className="relative grid gap-6 sm:grid-cols-3 text-sm">
-              {[
-                {
-                  step: "01",
-                  title: "Register Your Club",
-                  desc: "Set your club name, UPI ID, owner password, and 4-digit PINs right below in 60 seconds.",
-                  tone: "border-emerald-400/40 bg-emerald-500/20 text-emerald-200",
-                },
-                {
-                  step: "02",
-                  title: "Print Table QR Codes",
-                  desc: "Open your club QR standees page, print one card per table, and place them beside each baize.",
-                  tone: "border-[#f3d59b]/45 bg-[#d4af37]/20 text-[#f8e6bd]",
-                },
-                {
-                  step: "03",
-                  title: "Monitor Live Revenue",
-                  desc: "Sign in anytime from your phone to track live timers, shift handovers, and Cash vs. UPI.",
-                  tone: "border-sky-400/40 bg-sky-500/20 text-sky-200",
-                },
-              ].map((item) => (
-                <div
-                  key={item.step}
-                  className="liquid-glass-subtle group h-full rounded-2xl p-6 space-y-3.5 transition-all duration-300 hover:-translate-y-1 hover:border-[#f3d59b]/35"
+          <div className="grid grid-cols-3 gap-2 sm:gap-4">
+            {[
+              {
+                step: "01",
+                title: "Register",
+                desc: "Set club & PINs",
+                tone: "border-emerald-400/40 bg-emerald-500/20 text-emerald-200",
+              },
+              {
+                step: "02",
+                title: "Print QRs",
+                desc: "Place on tables",
+                tone: "border-[#f3d59b]/45 bg-[#d4af37]/20 text-[#f8e6bd]",
+              },
+              {
+                step: "03",
+                title: "Track ₹",
+                desc: "Live on phone",
+                tone: "border-sky-400/40 bg-sky-500/20 text-sky-200",
+              },
+            ].map((item) => (
+              <div
+                key={item.step}
+                className="liquid-glass-subtle rounded-xl p-2.5 text-center space-y-1 sm:rounded-2xl sm:p-4 sm:text-left"
+              >
+                <span
+                  className={`inline-flex h-6 w-6 items-center justify-center rounded-full border font-mono text-[10px] font-bold sm:h-8 sm:w-8 sm:text-xs ${item.tone}`}
                 >
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={`inline-flex h-10 w-10 items-center justify-center rounded-full border font-mono text-xs font-bold shadow-inner transition-transform duration-300 group-hover:scale-110 ${item.tone}`}
-                    >
-                      {item.step}
-                    </span>
-                    <h3 className="text-base font-bold text-white">
-                      {item.title}
-                    </h3>
-                  </div>
-                  <p className="text-xs sm:text-sm leading-relaxed text-zinc-300">
-                    {item.desc}
-                  </p>
-                </div>
-              ))}
-            </div>
+                  {item.step}
+                </span>
+                <p className="text-xs font-bold text-white sm:text-sm">
+                  {item.title}
+                </p>
+                <p className="text-[10px] leading-tight text-zinc-400 sm:text-xs">
+                  {item.desc}
+                </p>
+              </div>
+            ))}
           </div>
         </RevealBlock>
 
         {/* Interactive Luxury Registration & Login Vault */}
         <RevealBlock>
-          <div className="luxury-vault luxury-vault-glow relative overflow-hidden rounded-[2.5rem] px-5 py-9 sm:p-14">
-            <div className="mx-auto w-full max-w-2xl space-y-8">
-              {/* Centered Luxury Header & Live Slug Preview */}
-              <div className="space-y-4 text-center">
-                <div className="inline-flex flex-wrap items-center justify-center gap-2">
-                  <span className="inline-flex items-center gap-2 rounded-full border border-[#f3d59b]/30 bg-[#d4af37]/10 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#f8e6bd]">
-                    <Crown className="h-3.5 w-3.5 text-[#d4af37]" />
-                    Club Onboarding Vault
+          <div className="luxury-vault luxury-vault-glow relative overflow-hidden rounded-[1.75rem] px-4 py-6 sm:rounded-[2.5rem] sm:p-10">
+            <div className="mx-auto w-full max-w-2xl space-y-5">
+              {/* Compact Header & Live Slug Preview */}
+              <div className="space-y-2.5 text-center">
+                <div className="inline-flex flex-wrap items-center justify-center gap-1.5">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#f3d59b]/30 bg-[#d4af37]/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#f8e6bd]">
+                    <Crown className="h-3 w-3 text-[#d4af37]" />
+                    Club Vault
                   </span>
-                  <span className="font-pricing rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1.5 text-[11px] font-medium tracking-normal text-emerald-200">
+                  <span className="font-pricing rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-1 text-[10px] font-medium text-emerald-200">
                     {selectedPlan === "starter" ? "Starter" : "Pro"} ·{" "}
                     {billingCycle === "annual"
                       ? selectedPlan === "starter"
@@ -768,25 +708,17 @@ export function HomeShowcase() {
                       : selectedPlan === "starter"
                       ? "₹399/mo"
                       : "₹599/mo"}{" "}
-                    + ₹1,500 one-time setup
+                    + ₹1,500 setup
                   </span>
                 </div>
 
-                <h2 className="font-luxury text-3xl font-semibold leading-tight text-[#fffdf7] sm:text-4xl">
-                  Launch or Access Your Snooker Club
+                <h2 className="font-luxury text-2xl font-semibold leading-tight text-[#fffdf7] sm:text-3xl">
+                  Launch or Sign In
                 </h2>
 
-                <p className="mx-auto max-w-xl text-sm leading-relaxed text-zinc-300 sm:text-base">
-                  Create your club space instantly below—or switch tabs to log
-                  into your Owner Vault or Counter Staff console.
-                </p>
-
-                {/* Live Animated Slug Preview Card */}
-                <div className="liquid-glass-subtle mx-auto max-w-xl rounded-2xl border-[#f3d59b]/20 px-5 py-4 text-center space-y-1.5 transition-all duration-300">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f3d59b]">
-                    Your Dedicated Club URL Preview
-                  </p>
-                  <p className="break-all font-mono text-xs sm:text-sm text-emerald-300">
+                {/* Live Compact Slug Preview */}
+                <div className="liquid-glass-subtle mx-auto max-w-xl rounded-xl border-[#f3d59b]/20 px-3 py-2 text-center">
+                  <p className="truncate font-mono text-[10px] text-emerald-300 sm:text-xs">
                     framely-plum.vercel.app/c/
                     <span className="font-bold text-white">
                       {slugPreview(clubName)}
