@@ -429,61 +429,42 @@ export function HomeShowcase() {
 
         {/* Interactive Luxury Registration & Login Vault */}
         <RevealBlock delayMs={140}>
-          <div className="luxury-vault luxury-vault-glow relative overflow-hidden rounded-[2.25rem] p-6 sm:p-9">
-            <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-              {/* Left Luxury Pitch Column */}
-              <div className="space-y-5 lg:col-span-5">
+          <div className="luxury-vault luxury-vault-glow relative overflow-hidden rounded-[2.25rem] px-4 py-7 sm:p-10">
+            <div className="mx-auto w-full max-w-2xl space-y-6">
+              {/* Centered Luxury Header & Live Slug Preview */}
+              <div className="space-y-3 text-center">
                 <div className="inline-flex items-center gap-2 rounded-full border border-[#f3d59b]/30 bg-[#d4af37]/10 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#f8e6bd]">
                   <Crown className="h-3.5 w-3.5 text-[#d4af37]" />
                   Club Onboarding Vault
                 </div>
 
-                <h2 className="font-luxury text-3xl font-semibold leading-tight text-[#fffdf7]">
-                  Launch or Access Your Snooker Club.
+                <h2 className="font-luxury text-3xl font-semibold leading-tight text-[#fffdf7] sm:text-4xl">
+                  Launch or Access Your Snooker Club
                 </h2>
 
-                <p className="text-xs leading-relaxed text-zinc-300 sm:text-sm">
+                <p className="mx-auto max-w-xl text-xs leading-relaxed text-zinc-300 sm:text-sm">
                   Create your club space instantly below—or switch tabs to log
                   into your Owner Vault or Counter Staff console.
                 </p>
 
                 {/* Live Animated Slug Preview Card */}
-                <div className="liquid-glass-subtle rounded-2xl border-[#f3d59b]/20 p-4 space-y-2 transition-all duration-300">
+                <div className="liquid-glass-subtle mx-auto max-w-xl rounded-2xl border-[#f3d59b]/20 px-4 py-3 text-center space-y-1 transition-all duration-300">
                   <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f3d59b]">
                     Your Dedicated Club URL Preview
                   </p>
-                  <p className="truncate font-mono text-xs text-emerald-300">
+                  <p className="break-all font-mono text-xs text-emerald-300">
                     framely-plum.vercel.app/c/
                     <span className="font-bold text-white">
                       {slugPreview(clubName)}
                     </span>
                     /owner
                   </p>
-                  <p className="text-[11px] text-zinc-400">
-                    Includes isolated Staff Console, Owner Vault, Printable Table
-                    QRs, TV Mode & Leaderboard.
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap gap-3 text-[11px] text-zinc-300">
-                  <Link
-                    href="/signup"
-                    className="inline-flex items-center gap-1 text-[#f3d59b] hover:underline"
-                  >
-                    Open full-page Sign Up →
-                  </Link>
-                  <Link
-                    href="/login"
-                    className="inline-flex items-center gap-1 text-emerald-300 hover:underline"
-                  >
-                    Open full-page Login →
-                  </Link>
                 </div>
               </div>
 
-              {/* Right Interactive Form Card */}
-              <div className="lg:col-span-7">
-                <div className="liquid-glass rounded-[1.75rem] p-5 sm:p-6 space-y-4">
+              {/* Centered Interactive Form Card */}
+              <div className="w-full min-w-0">
+                <div className="liquid-glass w-full min-w-0 rounded-[1.75rem] p-4 sm:p-6 space-y-4">
                   {/* Smooth Pill Tabs */}
                   <div className="grid grid-cols-3 gap-1 rounded-2xl border border-white/10 bg-black/35 p-1 text-[11px] font-semibold sm:text-xs">
                     <button
@@ -597,7 +578,7 @@ export function HomeShowcase() {
                         )}
 
                         <div className="grid gap-2.5 sm:grid-cols-2">
-                          <label className="block space-y-1">
+                          <label className="block min-w-0 space-y-1">
                             <span className="text-zinc-300">Club Name</span>
                             <input
                               type="text"
@@ -607,10 +588,10 @@ export function HomeShowcase() {
                               value={clubName}
                               onChange={(e) => setClubName(e.target.value)}
                               placeholder="Royal Cue Lounge"
-                              className="liquid-glass-subtle w-full rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition focus:border-[#f3d59b]/60"
+                              className="liquid-glass-subtle w-full min-w-0 box-border rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition focus:border-[#f3d59b]/60"
                             />
                           </label>
-                          <label className="block space-y-1">
+                          <label className="block min-w-0 space-y-1">
                             <span className="text-zinc-300">Club UPI ID</span>
                             <input
                               type="text"
@@ -618,13 +599,13 @@ export function HomeShowcase() {
                               value={upiId}
                               onChange={(e) => setUpiId(e.target.value)}
                               placeholder="yourclub@okaxis"
-                              className="liquid-glass-subtle w-full rounded-xl px-3.5 py-2.5 font-mono text-sm text-white outline-none transition focus:border-[#f3d59b]/60"
+                              className="liquid-glass-subtle w-full min-w-0 box-border rounded-xl px-3.5 py-2.5 font-mono text-sm text-white outline-none transition focus:border-[#f3d59b]/60"
                             />
                           </label>
                         </div>
 
                         <div className="grid gap-2.5 sm:grid-cols-2">
-                          <label className="block space-y-1">
+                          <label className="block min-w-0 space-y-1">
                             <span className="text-zinc-300">Owner Name</span>
                             <input
                               type="text"
@@ -634,10 +615,10 @@ export function HomeShowcase() {
                               value={ownerName}
                               onChange={(e) => setOwnerName(e.target.value)}
                               placeholder="Rahul Sharma"
-                              className="liquid-glass-subtle w-full rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition focus:border-[#f3d59b]/60"
+                              className="liquid-glass-subtle w-full min-w-0 box-border rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition focus:border-[#f3d59b]/60"
                             />
                           </label>
-                          <label className="block space-y-1">
+                          <label className="block min-w-0 space-y-1">
                             <span className="text-zinc-300">
                               Owner Email or Mobile
                             </span>
@@ -647,13 +628,13 @@ export function HomeShowcase() {
                               value={ownerContact}
                               onChange={(e) => setOwnerContact(e.target.value)}
                               placeholder="owner@club.com / 9876543210"
-                              className="liquid-glass-subtle w-full rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition focus:border-[#f3d59b]/60"
+                              className="liquid-glass-subtle w-full min-w-0 box-border rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition focus:border-[#f3d59b]/60"
                             />
                           </label>
                         </div>
 
                         <div className="grid gap-2.5 sm:grid-cols-3">
-                          <label className="block space-y-1 sm:col-span-1">
+                          <label className="block min-w-0 space-y-1 sm:col-span-1">
                             <span className="text-zinc-300">
                               Login Password
                             </span>
@@ -665,10 +646,10 @@ export function HomeShowcase() {
                               value={password}
                               onChange={(e) => setPassword(e.target.value)}
                               placeholder="Min 6 chars"
-                              className="liquid-glass-subtle w-full rounded-xl px-3 py-2.5 text-sm text-white outline-none transition focus:border-[#f3d59b]/60"
+                              className="liquid-glass-subtle w-full min-w-0 box-border rounded-xl px-3 py-2.5 text-sm text-white outline-none transition focus:border-[#f3d59b]/60"
                             />
                           </label>
-                          <label className="block space-y-1">
+                          <label className="block min-w-0 space-y-1">
                             <span className="text-zinc-300">
                               Staff PIN (4d)
                             </span>
@@ -685,10 +666,10 @@ export function HomeShowcase() {
                                 )
                               }
                               placeholder="2728"
-                              className="liquid-glass-subtle w-full rounded-xl px-3 py-2.5 text-center font-mono text-sm tracking-[0.3em] text-white outline-none"
+                              className="liquid-glass-subtle w-full min-w-0 box-border rounded-xl px-3 py-2.5 text-center font-mono text-sm tracking-[0.25em] text-white outline-none"
                             />
                           </label>
-                          <label className="block space-y-1">
+                          <label className="block min-w-0 space-y-1">
                             <span className="text-zinc-300">
                               Owner PIN (4d)
                             </span>
@@ -705,13 +686,13 @@ export function HomeShowcase() {
                                 )
                               }
                               placeholder="9090"
-                              className="liquid-glass-subtle w-full rounded-xl px-3 py-2.5 text-center font-mono text-sm tracking-[0.3em] text-white outline-none"
+                              className="liquid-glass-subtle w-full min-w-0 box-border rounded-xl px-3 py-2.5 text-center font-mono text-sm tracking-[0.25em] text-white outline-none"
                             />
                           </label>
                         </div>
 
                         <div className="grid grid-cols-2 gap-2.5">
-                          <label className="block space-y-1">
+                          <label className="block min-w-0 space-y-1">
                             <span className="text-zinc-300">
                               Initial Tables
                             </span>
@@ -722,10 +703,10 @@ export function HomeShowcase() {
                               required
                               value={tableCount}
                               onChange={(e) => setTableCount(e.target.value)}
-                              className="liquid-glass-subtle w-full rounded-xl px-3 py-2 text-sm text-white outline-none"
+                              className="liquid-glass-subtle w-full min-w-0 box-border rounded-xl px-3 py-2 text-sm text-white outline-none"
                             />
                           </label>
-                          <label className="block space-y-1">
+                          <label className="block min-w-0 space-y-1">
                             <span className="text-zinc-300">
                               Hourly Rate (₹)
                             </span>
@@ -735,7 +716,7 @@ export function HomeShowcase() {
                               required
                               value={hourlyRate}
                               onChange={(e) => setHourlyRate(e.target.value)}
-                              className="liquid-glass-subtle w-full rounded-xl px-3 py-2 text-sm text-white outline-none"
+                              className="liquid-glass-subtle w-full min-w-0 box-border rounded-xl px-3 py-2 text-sm text-white outline-none"
                             />
                           </label>
                         </div>
@@ -776,7 +757,7 @@ export function HomeShowcase() {
                           value={loginIdentifier}
                           onChange={(e) => setLoginIdentifier(e.target.value)}
                           placeholder="owner@club.com or 9876543210"
-                          className="liquid-glass-subtle w-full rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#f3d59b]/60"
+                          className="liquid-glass-subtle w-full min-w-0 box-border rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#f3d59b]/60"
                         />
                       </label>
                       <label className="block space-y-1">
@@ -787,7 +768,7 @@ export function HomeShowcase() {
                           value={loginPassword}
                           onChange={(e) => setLoginPassword(e.target.value)}
                           placeholder="Enter your password"
-                          className="liquid-glass-subtle w-full rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#f3d59b]/60"
+                          className="liquid-glass-subtle w-full min-w-0 box-border rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-[#f3d59b]/60"
                         />
                       </label>
                       {loginError && (
@@ -849,7 +830,7 @@ export function HomeShowcase() {
                             )
                           }
                           placeholder="••••"
-                          className="liquid-glass-subtle w-full rounded-xl px-4 py-3 text-center font-mono text-xl tracking-[0.5em] text-white outline-none focus:border-emerald-400/60"
+                          className="liquid-glass-subtle w-full min-w-0 box-border rounded-xl px-4 py-3 text-center font-mono text-xl tracking-[0.5em] text-white outline-none focus:border-emerald-400/60"
                         />
                       </label>
                       {staffError && (
@@ -871,6 +852,14 @@ export function HomeShowcase() {
                       </button>
                     </form>
                   )}
+                </div>
+                <div className="mt-3 flex flex-wrap items-center justify-center gap-4 text-[11px] text-zinc-400">
+                  <Link href="/signup" className="text-[#f3d59b] hover:underline">
+                    Open full-page Sign Up →
+                  </Link>
+                  <Link href="/login" className="text-emerald-300 hover:underline">
+                    Open full-page Login →
+                  </Link>
                 </div>
               </div>
             </div>
