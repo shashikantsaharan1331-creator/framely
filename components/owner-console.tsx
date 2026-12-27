@@ -39,6 +39,8 @@ import {
   LifeBuoy,
   Bug,
   Mail,
+  MessageCircle,
+  Copy,
 } from "lucide-react";
 import { fetchJson } from "@/lib/fetch-json";
 import { calculateHourlyBill, type PricingRules } from "@/lib/billing";
@@ -332,6 +334,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
     "Hey {name}! Happy Hours at {club} today — come break a frame and enjoy priority table rates!"
   );
   const [sentKeys, setSentKeys] = useState<string[]>([]);
+  const [copiedEod, setCopiedEod] = useState(false);
 
   function getAuthHeaders(
     overridePin?: string | null,
@@ -1029,6 +1032,53 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
     : "/leaderboard";
   const sub = data?.subscription;
 
+  const periodLabel =
+    range === "7d"
+      ? "Last 7 Days"
+      : range === "all"
+      ? "All Time"
+      : selectedDate || "Today";
+  const topTable = [...(data?.tableBreakdown ?? [])].sort(
+    (a, b) => b.totalRevenue - a.totalRevenue
+  )[0];
+  const latestShift = data?.shifts?.handovers?.[0] ?? null;
+  const shiftLine = latestShift
+    ? latestShift.countedCash === null
+      ? `🧾 Last Shift (${latestShift.staffName}): Expected Cash ₹${latestShift.expectedCash.toFixed(0)} · Drawer count skipped`
+      : `🧾 Last Shift (${latestShift.staffName}): Counted ₹${latestShift.countedCash.toFixed(0)} vs ₹${latestShift.expectedCash.toFixed(0)} (${latestShift.variance && Math.abs(latestShift.variance) >= 1 ? `${latestShift.variance > 0 ? "+" : "-"}₹${Math.abs(latestShift.variance).toFixed(0)}` : "Exact Match ✓"})`
+    : null;
+
+  const eodSummaryLines = [
+    `*${data?.clubName || "Snooker Club"} — EOD Summary*`,
+    `Period: ${periodLabel}`,
+    ``,
+    `Total Collection: *₹${summary.totalRevenue.toFixed(2)}* (${summary.paidCount} settled frames)`,
+    `• Cash: ₹${summary.cashTotal.toFixed(2)} (${summary.cashCount} frames · ${cashPct}%)`,
+    `• UPI: ₹${summary.upiTotal.toFixed(2)} (${summary.upiCount} frames · ${upiPct}%)`,
+    `• Cancelled: ${summary.cancelledCount} · Open Now: ${summary.openCount}`,
+    topTable && topTable.totalRevenue > 0
+      ? `• Top Table: ${topTable.label} (₹${topTable.totalRevenue.toFixed(2)})`
+      : null,
+    shiftLine,
+  ].filter(Boolean);
+  const eodSummaryText = eodSummaryLines.join("\n");
+  const ownerWaDigits = data?.ownerProfile?.phone
+    ? toWhatsAppDigits(data.ownerProfile.phone)
+    : "";
+  const eodWhatsappHref = ownerWaDigits
+    ? `https://wa.me/${ownerWaDigits}?text=${encodeURIComponent(eodSummaryText)}`
+    : `https://wa.me/?text=${encodeURIComponent(eodSummaryText)}`;
+
+  async function handleCopyEodSummary() {
+    try {
+      await navigator.clipboard.writeText(eodSummaryText);
+      setCopiedEod(true);
+      setTimeout(() => setCopiedEod(false), 2000);
+    } catch {
+      // Clipboard may be blocked in insecure contexts
+    }
+  }
+
   return (
     <main className="snooker-baize-bg relative min-h-screen overflow-hidden px-4 pt-6 pb-24 text-white sm:px-8 sm:py-10">
       <div className="relative mx-auto max-w-6xl space-y-6 sm:space-y-8 animate-fade-up">
@@ -1348,6 +1398,47 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
           </button>
         </section>
 
+        {/* 1-Tap WhatsApp End-of-Day Summary Bar */}
+        <section className="liquid-glass-subtle flex flex-wrap items-center justify-between gap-3 rounded-3xl border-emerald-400/20 px-4 py-3.5 sm:px-5">
+          <div className="min-w-0 space-y-0.5">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-300">
+              Closing Report · {periodLabel}
+            </p>
+            <p className="text-xs text-zinc-300">
+              1-tap WhatsApp summary with Cash vs. UPI, cancelled count &amp; shift variance.
+            </p>
+          </div>
+          <div className="flex w-full items-center gap-2 sm:w-auto">
+            <a
+              href={eodWhatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="glass-shimmer inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-emerald-300/40 bg-gradient-to-r from-emerald-500/25 to-teal-500/20 px-4 py-2 text-xs font-semibold text-emerald-100 transition hover:from-emerald-500/35 hover:to-teal-500/30 active:scale-[0.98] sm:flex-none"
+            >
+              <MessageCircle className="h-3.5 w-3.5 text-emerald-300" />
+              WhatsApp EOD Summary
+            </a>
+            <button
+              type="button"
+              onClick={() => void handleCopyEodSummary()}
+              className="liquid-pill inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-zinc-200 transition hover:bg-white/10 active:scale-95"
+              title="Copy formatted EOD summary"
+            >
+              {copiedEod ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                  <span>Copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5 text-zinc-400" />
+                  <span>Copy</span>
+                </>
+              )}
+            </button>
+          </div>
+        </section>
+
         {/* Compact Live Floor Strip on First Page */}
         {(data?.tableBreakdown.length ?? 0) > 0 && (
           <section className="liquid-glass rounded-3xl p-4 space-y-2.5">
@@ -1433,7 +1524,7 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
               </div>
 
               {/* Cash vs UPI Split Bar */}
-              <div className="liquid-glass-subtle rounded-2xl p-4 space-y-2.5">
+              <div className="liquid-glass-subtle rounded-2xl p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium">
                   <span className="text-emerald-300">
                     Cash: ₹{summary.cashTotal.toFixed(2)} ({cashPct}%)
@@ -1454,6 +1545,34 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
                     className="bg-gradient-to-r from-sky-400 to-blue-500 transition-all duration-500"
                     style={{ width: `${upiPct}%` }}
                   />
+                </div>
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                  <a
+                    href={eodWhatsappHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/20 px-3 py-1.5 text-[11px] font-semibold text-emerald-100 transition hover:bg-emerald-500/30"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5 text-emerald-300" />
+                    Send WhatsApp EOD Report
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyEodSummary()}
+                    className="liquid-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[11px] font-semibold text-zinc-200 hover:bg-white/10"
+                  >
+                    {copiedEod ? (
+                      <>
+                        <Check className="h-3 w-3 text-emerald-400" />
+                        Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3 w-3" />
+                        Copy Summary
+                      </>
+                    )}
+                  </button>
                 </div>
               </div>
 

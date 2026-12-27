@@ -339,6 +339,69 @@ body {
   pointer-events: none;
 }
 
+@keyframes qrScanSweep {
+  0%,
+  100% {
+    transform: translateY(-38px);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translateY(38px);
+    opacity: 1;
+  }
+}
+
+@keyframes phoneFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+@keyframes soundBarPulse {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes screenSlideIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.975);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+}
+
+.animate-qr-scan {
+  animation: qrScanSweep 2.2s ease-in-out infinite;
+}
+
+.animate-phone-float {
+  animation: phoneFloat 5.5s ease-in-out infinite;
+}
+
+.animate-sound-bar {
+  animation: soundBarPulse 0.9s ease-in-out infinite;
+}
+
+.animate-screen-in {
+  animation: screenSlideIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-orb-slow,
   .animate-orb-reverse,
@@ -348,7 +411,11 @@ body {
   .animate-sheet-up,
   .animate-card-stagger,
   .luxury-vault-glow,
-  .glass-shimmer::after {
+  .glass-shimmer::after,
+  .animate-qr-scan,
+  .animate-phone-float,
+  .animate-sound-bar,
+  .animate-screen-in {
     animation: none !important;
   }
 

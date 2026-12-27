@@ -9,6 +9,7 @@ import {
   resolveClub,
 } from "@/lib/club-config";
 import { computeSessionPauseState } from "@/lib/pause-state";
+import { listClubWaitlist } from "@/lib/waitlist";
 
 export async function GET(req: NextRequest) {
   const clubKey = req.nextUrl.searchParams.get("clubKey");
@@ -29,7 +30,10 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const config = await getClubMetaConfig(club.id, club.name, club.created_at);
+  const [config, waitlist] = await Promise.all([
+    getClubMetaConfig(club.id, club.name, club.created_at),
+    listClubWaitlist(club.id),
+  ]);
 
   const { data: tables, error: tablesErr } = await supabaseAdmin
     .from("tables")
@@ -135,6 +139,7 @@ export async function GET(req: NextRequest) {
     club: { id: club.id, name: club.name, slug: config.slug },
     subscription: config.subscription,
     tables: enriched,
+    waitlist,
     lanOrigin: getLanOrigin(req),
     serverNow: new Date(nowMs).toISOString(),
   });

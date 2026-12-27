@@ -27,6 +27,11 @@ import {
   Tv,
   ClipboardCheck,
   ArrowUpRight,
+  Volume2,
+  VolumeX,
+  UserPlus,
+  Users,
+  Trash2,
 } from "lucide-react";
 import { fetchJson } from "@/lib/fetch-json";
 import { calculateHourlyBill, type PricingRules } from "@/lib/billing";
@@ -35,6 +40,8 @@ import {
   toWhatsAppDigits,
 } from "@/lib/player-info";
 import type { CurrentShiftSummary } from "@/lib/shift";
+import type { WaitlistEntry } from "@/lib/waitlist";
+import { playStaffAlertChime, unlockStaffAudio } from "@/lib/sound-alert";
 
 type TableRow = {
   id: string;
@@ -147,6 +154,23 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
   const [shiftError, setShiftError] = useState("");
   const [shiftSuccess, setShiftSuccess] = useState("");
 
+  // Sound alerts on counter staff tablet
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const soundEnabledRef = useRef(true);
+  const seenAlertKeysRef = useRef<Set<string>>(new Set());
+  const alertsInitializedRef = useRef(false);
+
+  // Peak-Hour Waitlist / Queue ("Next Up")
+  const [waitlist, setWaitlist] = useState<WaitlistEntry[]>([]);
+  const [waitlistOpen, setWaitlistOpen] = useState(false);
+  const [waitName, setWaitName] = useState("");
+  const [waitPhone, setWaitPhone] = useState("");
+  const [waitCount, setWaitCount] = useState("2");
+  const [waitNotes, setWaitNotes] = useState("");
+  const [waitSaving, setWaitSaving] = useState(false);
+  const [waitBusyId, setWaitBusyId] = useState<string | null>(null);
+  const [waitError, setWaitError] = useState("");
+
   const loadOverview = useCallback(
     async (activePin: string, overrideClub?: string): Promise<boolean> => {
       try {
@@ -158,6 +182,7 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
           club?: { id: string; name: string; slug: string };
           subscription?: { planStatus: string; isActiveOrTrial: boolean };
           tables?: TableRow[];
+          waitlist?: WaitlistEntry[];
           lanOrigin?: string | null;
           serverNow?: string;
           staffLocked?: boolean;
@@ -206,7 +231,52 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
         }
         if (data.subscription) setSubscription(data.subscription);
         setStaffLocked(false);
-        setTables(data.tables ?? []);
+        const nextTables = data.tables ?? [];
+        setTables(nextTables);
+        if (Array.isArray(data.waitlist)) {
+          setWaitlist(data.waitlist);
+        }
+
+        // Sound Alert detection: chime once per newly arriving Stop Request or Pause Request
+        const currentKeys = new Set<string>();
+        let newAlertKind: "stop_requested" | "pause_requested" | null = null;
+        for (const tbl of nextTables) {
+          const s = tbl.session;
+          if (!s || s.stopped_at || s.ended_at) continue;
+          if (s.status === "stop_requested") {
+            const key = `${s.id}:stop_requested`;
+            currentKeys.add(key);
+            if (
+              alertsInitializedRef.current &&
+              !seenAlertKeysRef.current.has(key)
+            ) {
+              newAlertKind = "stop_requested";
+            }
+          }
+          if (s.pause_requested && !s.is_paused) {
+            const key = `${s.id}:pause_requested`;
+            currentKeys.add(key);
+            if (
+              alertsInitializedRef.current &&
+              !seenAlertKeysRef.current.has(key) &&
+              newAlertKind !== "stop_requested"
+            ) {
+              newAlertKind = "pause_requested";
+            }
+          }
+        }
+        seenAlertKeysRef.current = currentKeys;
+        if (!alertsInitializedRef.current) {
+          alertsInitializedRef.current = true;
+          if (currentKeys.size > 0 && soundEnabledRef.current) {
+            const hasStop = Array.from(currentKeys).some((k) =>
+              k.endsWith(":stop_requested")
+            );
+            void playStaffAlertChime(hasStop ? "stop_requested" : "pause_requested");
+          }
+        } else if (newAlertKind && soundEnabledRef.current) {
+          void playStaffAlertChime(newAlertKind);
+        }
         setNowMs(
           data.serverNow ? new Date(data.serverNow).getTime() : Date.now()
         );
@@ -268,6 +338,108 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
       clearTimeout(restore);
     };
   }, [clubKey, storageKey, loadOverview]);
+
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
+
+  useEffect(() => {
+    if (!pin) return;
+    const syncSoundPref = setTimeout(() => {
+      const savedPref = localStorage.getItem("framely_staff_sound_enabled");
+      if (savedPref === "false") {
+        setSoundEnabled(false);
+      }
+    }, 0);
+    const handleFirstTap = () => {
+      void unlockStaffAudio();
+    };
+    window.addEventListener("pointerdown", handleFirstTap, { once: true });
+    return () => {
+      clearTimeout(syncSoundPref);
+      window.removeEventListener("pointerdown", handleFirstTap);
+    };
+  }, [pin]);
+
+  async function toggleSound() {
+    const next = !soundEnabled;
+    setSoundEnabled(next);
+    soundEnabledRef.current = next;
+    localStorage.setItem("framely_staff_sound_enabled", String(next));
+    if (next) {
+      await unlockStaffAudio();
+      void playStaffAlertChime("test");
+    }
+  }
+
+  async function handleWaitlistAction(
+    payload: Record<string, unknown>,
+    busyKey?: string
+  ) {
+    if (!pin) return;
+    if (busyKey) setWaitBusyId(busyKey);
+    else setWaitSaving(true);
+    setWaitError("");
+    try {
+      const effectiveClub = activeClubKeyRef.current || clubInfo?.slug || "";
+      const { ok, data } = await fetchJson<{
+        entries?: WaitlistEntry[];
+        error?: string;
+      }>("/api/staff/waitlist", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-staff-pin": pin,
+        },
+        body: JSON.stringify({
+          ...payload,
+          ...(clubInfo?.id ? { clubId: clubInfo.id } : {}),
+          ...(effectiveClub ? { clubKey: effectiveClub } : {}),
+        }),
+      });
+      if (!ok) {
+        setWaitError(data.error || "Waitlist update failed");
+        return;
+      }
+      if (Array.isArray(data.entries)) {
+        setWaitlist(data.entries);
+      }
+      if (payload.action === "add") {
+        setWaitName("");
+        setWaitPhone("");
+        setWaitCount("2");
+        setWaitNotes("");
+      }
+    } catch (e: unknown) {
+      setWaitError(
+        e instanceof Error ? e.message : "Waitlist update failed"
+      );
+    } finally {
+      setWaitSaving(false);
+      setWaitBusyId(null);
+    }
+  }
+
+  function handleLockStaffConsole() {
+    sessionStorage.removeItem(storageKey);
+    if (clubInfo?.slug) {
+      sessionStorage.removeItem(`framely_staff_pin_${clubInfo.slug}`);
+    }
+    if (!clubKey) {
+      sessionStorage.removeItem(clubStorageKey);
+      setClubInput("");
+      setActiveClubKey("");
+      activeClubKeyRef.current = "";
+    }
+    alertsInitializedRef.current = false;
+    seenAlertKeysRef.current = new Set();
+    setClubInfo(null);
+    setTables([]);
+    setWaitlist([]);
+    setPin(null);
+    setPinInput("");
+    setStaffLocked(false);
+  }
 
   useEffect(() => {
     if (!pin) return;
@@ -732,14 +904,38 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
             Counter Staff Mode
           </span>
 
-          <Link
-            href={ownerHref}
-            className="inline-flex items-center gap-2 rounded-full border border-amber-400/40 bg-amber-500/15 px-4 py-2 text-xs font-semibold text-amber-200 shadow-lg shadow-black/25 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-300/60 hover:bg-amber-500/25 active:scale-95"
-          >
-            <ShieldCheck className="h-3.5 w-3.5 text-amber-300" />
-            Owner Vault
-            <ArrowUpRight className="h-3.5 w-3.5 text-amber-300/80" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void toggleSound()}
+              title={
+                soundEnabled
+                  ? "Tablet sound alerts active (tap to mute)"
+                  : "Sound alerts muted (tap to enable & test chime)"
+              }
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold backdrop-blur-md transition active:scale-95 ${
+                soundEnabled
+                  ? "border-emerald-400/35 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
+                  : "border-white/15 bg-white/5 text-zinc-400 hover:text-zinc-200"
+              }`}
+            >
+              {soundEnabled ? (
+                <Volume2 className="h-3.5 w-3.5 text-emerald-300" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5" />
+              )}
+              <span>{soundEnabled ? "Sound On" : "Muted"}</span>
+            </button>
+
+            <Link
+              href={ownerHref}
+              className="inline-flex items-center gap-2 rounded-full border border-amber-400/40 bg-amber-500/15 px-4 py-2 text-xs font-semibold text-amber-200 shadow-lg shadow-black/25 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-300/60 hover:bg-amber-500/25 active:scale-95"
+            >
+              <ShieldCheck className="h-3.5 w-3.5 text-amber-300" />
+              Owner Vault
+              <ArrowUpRight className="h-3.5 w-3.5 text-amber-300/80" />
+            </Link>
+          </div>
         </div>
 
         <header className="liquid-glass flex flex-col gap-4 rounded-3xl p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-6 sm:py-4">
@@ -792,13 +988,7 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
             </Link>
 
             <button
-              onClick={() => {
-                sessionStorage.removeItem(storageKey);
-                if (!clubKey) sessionStorage.removeItem(clubStorageKey);
-                setPin(null);
-                setPinInput("");
-                setStaffLocked(false);
-              }}
+              onClick={handleLockStaffConsole}
               className="liquid-pill inline-flex items-center justify-center gap-1.5 rounded-2xl sm:rounded-xl px-3 py-2.5 sm:px-3.5 sm:py-2 text-xs font-semibold text-zinc-200 transition hover:bg-white/10 active:scale-95"
             >
               <Lock className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
@@ -879,6 +1069,19 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
               </button>
             ))}
           </div>
+
+          <button
+            type="button"
+            onClick={() => setWaitlistOpen((prev) => !prev)}
+            className={`liquid-pill inline-flex items-center gap-1.5 rounded-2xl px-4 py-2 text-xs font-semibold transition active:scale-95 ${
+              waitlistOpen || waitlist.length > 0
+                ? "border-amber-400/35 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25"
+                : "text-zinc-200 hover:bg-white/10"
+            }`}
+          >
+            <Users className="h-3.5 w-3.5 text-amber-300" />
+            <span>Next Up Waitlist ({waitlist.length})</span>
+          </button>
         </div>
 
         {actionError && (
@@ -1274,6 +1477,219 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
           <div className="liquid-glass-subtle rounded-3xl p-8 text-center text-sm text-zinc-400">
             No tables match the current filter.
           </div>
+        )}
+
+        {/* Peak-Hour Waitlist / Queue ("Next Up") */}
+        {(waitlistOpen || waitlist.length > 0) && (
+          <section className="liquid-glass rounded-3xl border-amber-400/25 p-5 sm:p-6 space-y-4 animate-fade-up">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-300">
+                  Peak-Hour Queue
+                </p>
+                <h2 className="text-lg font-bold tracking-tight">
+                  Next Up Waitlist ({waitlist.length})
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setWaitlistOpen((prev) => !prev)}
+                className="liquid-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/15"
+              >
+                <UserPlus className="h-3.5 w-3.5" />
+                {waitlistOpen ? "Hide Add Form" : "Add Player"}
+              </button>
+            </div>
+
+            {waitlistOpen && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleWaitlistAction({
+                    action: "add",
+                    playerName: waitName,
+                    playerPhone: waitPhone,
+                    playerCount: Number(waitCount || 2),
+                    notes: waitNotes,
+                  });
+                }}
+                className="liquid-glass-subtle grid gap-2.5 rounded-2xl p-3.5 sm:grid-cols-12"
+              >
+                <input
+                  type="text"
+                  required
+                  minLength={2}
+                  maxLength={60}
+                  value={waitName}
+                  onChange={(e) => setWaitName(e.target.value)}
+                  placeholder="Player name (e.g. Rahul)"
+                  className="liquid-glass-subtle rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-amber-400/60 sm:col-span-4"
+                />
+                <input
+                  type="tel"
+                  inputMode="tel"
+                  value={waitPhone}
+                  onChange={(e) => setWaitPhone(e.target.value)}
+                  placeholder="WhatsApp / Mobile (optional)"
+                  className="liquid-glass-subtle rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-amber-400/60 sm:col-span-3"
+                />
+                <select
+                  value={waitCount}
+                  onChange={(e) => setWaitCount(e.target.value)}
+                  className="liquid-glass-subtle rounded-xl bg-zinc-900 px-3 py-2 text-xs text-white outline-none focus:border-amber-400/60 sm:col-span-2"
+                >
+                  <option value="2">2 Players</option>
+                  <option value="3">3 Players</option>
+                  <option value="4">4 Players</option>
+                  <option value="1">Solo</option>
+                </select>
+                <input
+                  type="text"
+                  maxLength={120}
+                  value={waitNotes}
+                  onChange={(e) => setWaitNotes(e.target.value)}
+                  placeholder="Pref (e.g. Snooker)"
+                  className="liquid-glass-subtle rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-amber-400/60 sm:col-span-2"
+                />
+                <button
+                  type="submit"
+                  disabled={waitSaving}
+                  className="glass-shimmer flex items-center justify-center gap-1 rounded-xl border border-amber-300/45 bg-gradient-to-r from-amber-400 to-orange-400 py-2 text-xs font-bold text-zinc-950 disabled:opacity-50 sm:col-span-1"
+                >
+                  {waitSaving ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    "Add"
+                  )}
+                </button>
+              </form>
+            )}
+
+            {waitError && (
+              <p className="rounded-xl border border-red-400/30 bg-red-500/15 px-3 py-2 text-xs text-red-200">
+                {waitError}
+              </p>
+            )}
+
+            {waitlist.length === 0 ? (
+              <p className="py-3 text-center text-xs text-zinc-400">
+                No waiting groups right now. Use Add Player when all tables are busy.
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {waitlist.map((entry, idx) => {
+                  const waitMins = Math.max(
+                    0,
+                    Math.floor(
+                      (nowMs - new Date(entry.createdAt).getTime()) / 60000
+                    )
+                  );
+                  const clubLabel =
+                    clubInfo?.name || "our snooker club";
+                  const notifyMsg = `Hi ${entry.playerName}! A table is now ready for you (${entry.playerCount} players) at ${clubLabel}. Head to the counter to start your frame!`;
+                  const waHref = entry.playerPhone
+                    ? `https://wa.me/${toWhatsAppDigits(
+                        entry.playerPhone
+                      )}?text=${encodeURIComponent(notifyMsg)}`
+                    : null;
+                  const entryBusy = waitBusyId === entry.id;
+
+                  return (
+                    <div
+                      key={entry.id}
+                      className="liquid-glass-subtle flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3"
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-amber-500/20 font-mono text-[10px] font-bold text-amber-200">
+                            #{idx + 1}
+                          </span>
+                          <span className="font-semibold text-white">
+                            {entry.playerName}
+                          </span>
+                          <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] text-zinc-300">
+                            {entry.playerCount}P
+                          </span>
+                          {entry.status === "notified" && (
+                            <span className="rounded-full border border-emerald-400/35 bg-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
+                              Notified ✓
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-zinc-400">
+                          Waiting {waitMins}m
+                          {entry.playerPhone ? ` · ${entry.playerPhone}` : ""}
+                          {entry.notes ? ` · ${entry.notes}` : ""}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {waHref ? (
+                          <a
+                            href={waHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() =>
+                              void handleWaitlistAction(
+                                { action: "notify", entryId: entry.id },
+                                entry.id
+                              )
+                            }
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/30"
+                          >
+                            <MessageCircle className="h-3.5 w-3.5" />
+                            Notify on WhatsApp
+                          </a>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={entryBusy}
+                            onClick={() =>
+                              void handleWaitlistAction(
+                                { action: "notify", entryId: entry.id },
+                                entry.id
+                              )
+                            }
+                            className="liquid-pill inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/15 disabled:opacity-50"
+                          >
+                            Mark Called
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          disabled={entryBusy}
+                          onClick={() =>
+                            void handleWaitlistAction(
+                              { action: "seat", entryId: entry.id },
+                              entry.id
+                            )
+                          }
+                          className="liquid-pill inline-flex items-center gap-1 rounded-xl border-emerald-400/30 px-3 py-1.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/15 disabled:opacity-50"
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                          Seat
+                        </button>
+                        <button
+                          type="button"
+                          disabled={entryBusy}
+                          onClick={() =>
+                            void handleWaitlistAction(
+                              { action: "remove", entryId: entry.id },
+                              entry.id
+                            )
+                          }
+                          title="Remove from Waitlist"
+                          className="liquid-pill rounded-xl p-1.5 text-zinc-400 hover:text-rose-300 disabled:opacity-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
         )}
       </div>
 

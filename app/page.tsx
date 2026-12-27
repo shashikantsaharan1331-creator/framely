@@ -35,6 +35,18 @@ export default function HomePage() {
           </div>
 
           <div className="flex items-center gap-2">
+            <a
+              href="#demo"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold text-zinc-300 transition hover:bg-white/10 hover:text-white"
+            >
+              Demo
+            </a>
+            <a
+              href="#pricing"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold text-zinc-300 transition hover:bg-white/10 hover:text-white"
+            >
+              Pricing
+            </a>
             <Link
               href="/login"
               className="liquid-pill inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold text-zinc-100 transition hover:bg-white/15"
@@ -70,7 +82,7 @@ export default function HomePage() {
               anti-skimming Owner Vault.
             </p>
 
-            <div className="flex flex-wrap items-center gap-4 pt-2">
+            <div className="flex flex-wrap items-center gap-3.5 pt-2">
               <a
                 href="#register"
                 className="glass-shimmer inline-flex items-center justify-center gap-2.5 rounded-2xl border border-[#f3d59b]/55 bg-gradient-to-r from-[#d4af37] via-[#e5c158] to-[#c99b2e] px-7 py-4 text-sm font-bold text-zinc-950 shadow-[0_18px_40px_-12px_rgba(212,175,55,0.45)] transition hover:brightness-105 active:scale-[0.985]"
@@ -79,12 +91,19 @@ export default function HomePage() {
                 <ArrowRight className="h-4 w-4" />
               </a>
 
+              <a
+                href="#demo"
+                className="liquid-glass inline-flex items-center justify-center gap-2 rounded-2xl border-emerald-400/35 bg-emerald-500/15 px-6 py-4 text-sm font-semibold text-emerald-100 transition hover:bg-emerald-500/25 active:scale-[0.985]"
+              >
+                Watch 45s Phone Demo →
+              </a>
+
               <Link
                 href="/login"
-                className="liquid-glass inline-flex items-center justify-center gap-2.5 rounded-2xl border-emerald-400/35 bg-emerald-500/15 px-7 py-4 text-sm font-semibold text-emerald-100 transition hover:bg-emerald-500/25 active:scale-[0.985]"
+                className="liquid-pill inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-4 text-sm font-semibold text-zinc-100 transition hover:bg-white/10 active:scale-[0.985]"
               >
                 <Users className="h-4 w-4 text-emerald-300" />
-                Owner & Staff Login
+                Owner &amp; Staff Login
               </Link>
             </div>
 

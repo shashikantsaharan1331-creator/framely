@@ -18,7 +18,8 @@ export type AuditAction =
   | "auth_failed_attempt"
   | "auth_staff_unlocked"
   | "platform_settings_updated"
-  | "club_support_ticket";
+  | "club_support_ticket"
+  | "waitlist_updated";
 
 export async function logAuditEvent({
   sessionId,

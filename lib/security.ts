@@ -101,6 +101,10 @@ export function getClientIp(req: Request | NextRequest): string {
   return realIp || "local";
 }
 
+function escapeLikePattern(value: string): string {
+  return value.replace(/[%_\\]/g, "\\$&");
+}
+
 export async function checkAuthRateLimit(scopeKey: string): Promise<{
   allowed: boolean;
   retryAfterSec: number;
@@ -121,13 +125,14 @@ export async function checkAuthRateLimit(scopeKey: string): Promise<{
     };
   }
 
-  // Check persistent audit_logs too so serverless cold starts preserve lockouts
+  // Server-filtered by scopeKey so failures from other clubs/IPs never hide or truncate this scope
   const cutoffIso = new Date(windowStart).toISOString();
   const { data: logs } = await supabaseAdmin
     .from("audit_logs")
     .select("created_at, reason")
     .eq("action", "auth_failed_attempt")
     .gte("created_at", cutoffIso)
+    .ilike("reason", `%${escapeLikePattern(scopeKey)}%`)
     .order("created_at", { ascending: true })
     .limit(50);
 
@@ -183,13 +188,31 @@ export async function getStaffLockState(clubKey: string): Promise<{
   failedCount: number;
   remainingAttempts: number;
 }> {
+  // Check dedicated table first if migrated
+  const { data: lockRow, error: lockErr } = await supabaseAdmin
+    .from("staff_lock_states")
+    .select("failed_count, locked")
+    .eq("club_id", clubKey)
+    .maybeSingle();
+
+  if (!lockErr && lockRow) {
+    const failedCount = Number(lockRow.failed_count || 0);
+    return {
+      locked: Boolean(lockRow.locked || failedCount >= MAX_STAFF_PIN_FAILURES),
+      failedCount,
+      remainingAttempts: Math.max(0, MAX_STAFF_PIN_FAILURES - failedCount),
+    };
+  }
+
+  // Filter server-side to this specific club's lock scope so other clubs never truncate it
   const scopeKey = `stafflock:${clubKey}`;
   const { data: logs } = await supabaseAdmin
     .from("audit_logs")
     .select("action, reason, created_at")
     .in("action", ["auth_failed_attempt", "auth_staff_unlocked"])
+    .ilike("reason", `%${escapeLikePattern(scopeKey)}%`)
     .order("created_at", { ascending: false })
-    .limit(120);
+    .limit(50);
 
   let failedCount = 0;
   for (const log of logs ?? []) {
@@ -227,16 +250,37 @@ export async function recordStaffPinFailure(clubKey: string): Promise<{
     action: "auth_failed_attempt",
     reason: JSON.stringify({ scopeKey, ts: Date.now() }),
   });
-  return getStaffLockState(clubKey);
+  const state = await getStaffLockState(clubKey);
+  void supabaseAdmin.from("staff_lock_states").upsert(
+    {
+      club_id: clubKey,
+      failed_count: state.failedCount,
+      locked: state.locked,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "club_id" }
+  );
+  return state;
 }
 
 export async function unlockStaffWithOwnerPin(clubKey: string): Promise<void> {
   const scopeKey = `stafflock:${clubKey}`;
-  await logAuditEvent({
-    sessionId: null,
-    action: "auth_staff_unlocked",
-    reason: JSON.stringify({ scopeKey, clubId: clubKey, ts: Date.now() }),
-  });
+  await Promise.all([
+    logAuditEvent({
+      sessionId: null,
+      action: "auth_staff_unlocked",
+      reason: JSON.stringify({ scopeKey, clubId: clubKey, ts: Date.now() }),
+    }),
+    supabaseAdmin.from("staff_lock_states").upsert(
+      {
+        club_id: clubKey,
+        failed_count: 0,
+        locked: false,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "club_id" }
+    ),
+  ]);
 }
 
 export function getExpectedSuperAdminKey(): string | null {
@@ -322,14 +366,15 @@ export async function getPlatformSettings(): Promise<PlatformSettings> {
     supportEmail: null,
   };
 
+  // Query newest updates first so updates past the 50th edit are never truncated
   const { data: logs } = await supabaseAdmin
     .from("audit_logs")
     .select("reason, created_at")
     .eq("action", "platform_settings_updated")
-    .order("created_at", { ascending: true })
+    .order("created_at", { ascending: false })
     .limit(50);
 
-  for (const log of logs ?? []) {
+  for (const log of [...(logs ?? [])].reverse()) {
     if (!log.reason) continue;
     try {
       const parsed = JSON.parse(log.reason) as Partial<PlatformSettings>;
@@ -356,37 +401,78 @@ export async function getPlatformSettings(): Promise<PlatformSettings> {
 export async function listSupportTickets(
   clubId?: string
 ): Promise<SupportTicket[]> {
-  const { data: logs } = await supabaseAdmin
-    .from("audit_logs")
-    .select("id, reason, created_at")
-    .eq("action", "club_support_ticket")
-    .order("created_at", { ascending: false })
-    .limit(100);
+  // Check dedicated table first if migrated
+  let tableQuery = supabaseAdmin
+    .from("support_tickets")
+    .select("*")
+    .order("created_at", { ascending: false });
+  if (clubId) tableQuery = tableQuery.eq("club_id", clubId);
+  const { data: tableRows, error: tableErr } = await tableQuery;
 
+  if (!tableErr && tableRows && tableRows.length > 0) {
+    return tableRows.map((row) => ({
+      id: String(row.id),
+      clubId: String(row.club_id),
+      clubName: String(row.club_name || "Snooker Club"),
+      slug: String(row.slug || ""),
+      ownerName: row.owner_name ? String(row.owner_name) : null,
+      ownerEmail: row.owner_email ? String(row.owner_email) : null,
+      ownerPhone: row.owner_phone ? String(row.owner_phone) : null,
+      type: row.type === "issue" ? "issue" : "feedback",
+      subject: String(row.subject),
+      message: String(row.message),
+      status: String(row.status || "open"),
+      createdAt: String(row.created_at),
+    }));
+  }
+
+  // Paginated server-filtered fallback in audit_logs (never drops older club tickets past 100)
+  const batchSize = 500;
   const tickets: SupportTicket[] = [];
-  for (const log of logs ?? []) {
-    if (!log.reason) continue;
-    try {
-      const parsed = JSON.parse(log.reason) as Partial<SupportTicket>;
-      if (!parsed.clubId || !parsed.subject || !parsed.message) continue;
-      if (clubId && parsed.clubId !== clubId) continue;
-      tickets.push({
-        id: log.id,
-        clubId: parsed.clubId,
-        clubName: parsed.clubName || "Snooker Club",
-        slug: parsed.slug || "",
-        ownerName: parsed.ownerName ?? null,
-        ownerEmail: parsed.ownerEmail ?? null,
-        ownerPhone: parsed.ownerPhone ?? null,
-        type: parsed.type === "issue" ? "issue" : "feedback",
-        subject: parsed.subject,
-        message: parsed.message,
-        status: parsed.status || "open",
-        createdAt: log.created_at,
-      });
-    } catch {
-      // ignore malformed log
+  let offset = 0;
+
+  while (true) {
+    let query = supabaseAdmin
+      .from("audit_logs")
+      .select("id, reason, created_at")
+      .eq("action", "club_support_ticket")
+      .order("created_at", { ascending: false })
+      .range(offset, offset + batchSize - 1);
+
+    if (clubId) {
+      query = query.ilike("reason", `%${escapeLikePattern(clubId)}%`);
     }
+
+    const { data: logs, error } = await query;
+    if (error || !logs || logs.length === 0) break;
+
+    for (const log of logs) {
+      if (!log.reason) continue;
+      try {
+        const parsed = JSON.parse(log.reason) as Partial<SupportTicket>;
+        if (!parsed.clubId || !parsed.subject || !parsed.message) continue;
+        if (clubId && parsed.clubId !== clubId) continue;
+        tickets.push({
+          id: log.id,
+          clubId: parsed.clubId,
+          clubName: parsed.clubName || "Snooker Club",
+          slug: parsed.slug || "",
+          ownerName: parsed.ownerName ?? null,
+          ownerEmail: parsed.ownerEmail ?? null,
+          ownerPhone: parsed.ownerPhone ?? null,
+          type: parsed.type === "issue" ? "issue" : "feedback",
+          subject: parsed.subject,
+          message: parsed.message,
+          status: parsed.status || "open",
+          createdAt: log.created_at,
+        });
+      } catch {
+        // ignore malformed log
+      }
+    }
+
+    if (logs.length < batchSize) break;
+    offset += batchSize;
   }
 
   return tickets;

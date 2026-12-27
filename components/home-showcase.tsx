@@ -12,6 +12,7 @@ import {
   KeyRound,
   Loader2,
   Lock,
+  MessageCircle,
   QrCode,
   ShieldCheck,
   Sparkles,
@@ -19,8 +20,11 @@ import {
   Timer,
   Tv,
   Users,
+  Wrench,
 } from "lucide-react";
 import { fetchJson } from "@/lib/fetch-json";
+import { toWhatsAppDigits } from "@/lib/player-info";
+import { ProductDemoReel } from "@/components/product-demo-reel";
 
 const FEATURES = [
   {
@@ -138,6 +142,10 @@ export function HomeShowcase() {
   // Platform settings
   const [allowPublicSignup, setAllowPublicSignup] = useState(true);
   const [requiresInviteCode, setRequiresInviteCode] = useState(false);
+  const [supportWhatsapp, setSupportWhatsapp] = useState<string | null>(null);
+  const [supportEmail, setSupportEmail] = useState<string | null>(null);
+  const [billingCycle, setBillingCycle] = useState<"monthly" | "annual">("annual");
+  const [selectedPlan, setSelectedPlan] = useState<"starter" | "pro">("pro");
 
   // Signup state
   const [clubName, setClubName] = useState("");
@@ -172,6 +180,8 @@ export function HomeShowcase() {
     void fetchJson<{
       allowPublicSignup?: boolean;
       requiresInviteCode?: boolean;
+      supportWhatsapp?: string | null;
+      supportEmail?: string | null;
     }>("/api/auth/login", { cache: "no-store" }).then(({ ok, data }) => {
       if (cancelled || !ok) return;
       if (typeof data.allowPublicSignup === "boolean") {
@@ -179,6 +189,12 @@ export function HomeShowcase() {
       }
       if (typeof data.requiresInviteCode === "boolean") {
         setRequiresInviteCode(data.requiresInviteCode);
+      }
+      if (data.supportWhatsapp !== undefined) {
+        setSupportWhatsapp(data.supportWhatsapp);
+      }
+      if (data.supportEmail !== undefined) {
+        setSupportEmail(data.supportEmail);
       }
     });
     return () => {
@@ -306,8 +322,25 @@ export function HomeShowcase() {
     }
   }
 
+  const supportWaDigits = supportWhatsapp ? toWhatsAppDigits(supportWhatsapp) : "";
+  const supportWaHref = supportWaDigits
+    ? `https://wa.me/${supportWaDigits}?text=${encodeURIComponent(
+        `Hi Framely team! I'm interested in the ${
+          selectedPlan === "starter" ? "Starter" : "Pro"
+        } (${billingCycle === "annual" ? "Annual" : "Monthly"}) plan for my snooker club.`
+      )}`
+    : null;
+
   return (
     <>
+      {/* 45-Second Interactive Animated Phone Screen Product Demo */}
+      <RevealBlock>
+        <ProductDemoReel
+          supportWhatsapp={supportWhatsapp}
+          supportEmail={supportEmail}
+        />
+      </RevealBlock>
+
       {/* Feature Grid with Scroll-Triggered Stagger */}
       <section className="space-y-8">
         <RevealBlock className="flex flex-wrap items-end justify-between gap-4 px-1">
@@ -350,6 +383,241 @@ export function HomeShowcase() {
             );
           })}
         </div>
+      </section>
+
+      {/* Transparent Pricing Tiers (Matching Recommended Pricing Tiers) */}
+      <section id="pricing" className="scroll-mt-10 space-y-8">
+        <RevealBlock className="flex flex-wrap items-end justify-between gap-4 px-1">
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#f3d59b]">
+              Simple Transparent Pricing
+            </p>
+            <h2 className="font-luxury text-3xl font-semibold text-white sm:text-4xl">
+              7-Day Free Trial, Then Pick Your Plan
+            </h2>
+            <p className="text-xs sm:text-sm text-zinc-400">
+              Start with every feature unlocked for 7 days. No credit card needed up front.
+            </p>
+          </div>
+
+          <div className="liquid-pill inline-flex items-center rounded-2xl p-1 text-xs font-semibold">
+            <button
+              type="button"
+              onClick={() => setBillingCycle("monthly")}
+              className={`rounded-xl px-4 py-2 transition ${
+                billingCycle === "monthly"
+                  ? "bg-white/15 text-white"
+                  : "text-zinc-400 hover:text-white"
+              }`}
+            >
+              Monthly
+            </button>
+            <button
+              type="button"
+              onClick={() => setBillingCycle("annual")}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 transition ${
+                billingCycle === "annual"
+                  ? "bg-gradient-to-r from-[#d4af37] to-[#e5c158] text-zinc-950 font-bold"
+                  : "text-zinc-400 hover:text-white"
+              }`}
+            >
+              Annual
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] ${
+                  billingCycle === "annual"
+                    ? "bg-black/20 text-zinc-950"
+                    : "bg-emerald-500/20 text-emerald-300"
+                }`}
+              >
+                ~2 months free
+              </span>
+            </button>
+          </div>
+        </RevealBlock>
+
+        <div className="grid gap-6 lg:grid-cols-2">
+          {/* Starter Plan */}
+          <RevealBlock delayMs={60}>
+            <article className="liquid-glass flex h-full flex-col justify-between rounded-[2.25rem] p-7 sm:p-9 space-y-6 transition-all duration-300 hover:-translate-y-1 hover:border-emerald-400/35">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-300">
+                      Starter
+                    </p>
+                    <h3 className="font-luxury text-2xl font-semibold text-white">
+                      Up to 4 Tables
+                    </h3>
+                  </div>
+                  <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1 text-[11px] font-semibold text-emerald-200">
+                    7-Day Free Trial
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-baseline gap-2.5">
+                  <span className="font-luxury text-4xl font-semibold text-white sm:text-5xl">
+                    {billingCycle === "monthly" ? "₹399" : "₹3,999"}
+                  </span>
+                  <span className="text-sm text-zinc-400">
+                    {billingCycle === "monthly" ? "/month" : "/year (~2 months free)"}
+                  </span>
+                </div>
+
+                <p className="text-xs text-zinc-400">
+                  {billingCycle === "monthly"
+                    ? "Or ₹3,999/yr billed annually (~2 months free)"
+                    : "Standard monthly rate: ₹399/mo · Save ₹789/yr on annual"}
+                </p>
+
+                <ul className="space-y-2.5 pt-2 text-xs sm:text-sm text-zinc-200">
+                  {[
+                    "Up to 4 snooker / pool tables with printable QR standees",
+                    "Player mobile timer + Locked exact-rupee UPI checkout",
+                    "Staff PIN vault with sound chime alerts & Peak-Hour Waitlist",
+                    "Anti-skimming Owner Vault + Cash vs. UPI audit trail",
+                    "1-tap WhatsApp EOD summary & bill receipts",
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <a
+                href="#register"
+                onClick={() => {
+                  setSelectedPlan("starter");
+                  setTableCount("4");
+                  setAuthTab("signup");
+                }}
+                className="liquid-pill flex w-full items-center justify-center gap-2 rounded-2xl border-emerald-400/40 bg-emerald-500/20 py-3.5 text-sm font-bold text-emerald-100 transition hover:bg-emerald-500/30 active:scale-[0.985]"
+              >
+                Start Starter 7-Day Trial
+                <ArrowRight className="h-4 w-4" />
+              </a>
+            </article>
+          </RevealBlock>
+
+          {/* Pro Plan */}
+          <RevealBlock delayMs={140}>
+            <article className="luxury-vault luxury-vault-glow relative flex h-full flex-col justify-between rounded-[2.25rem] border-[#f3d59b]/45 p-7 sm:p-9 space-y-6 transition-all duration-300 hover:-translate-y-1">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#f3d59b]">
+                      Pro · Unlimited
+                    </p>
+                    <h3 className="font-luxury text-2xl font-semibold text-white">
+                      Unlimited Tables
+                    </h3>
+                  </div>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[#f3d59b]/50 bg-gradient-to-r from-[#d4af37]/30 to-amber-500/20 px-3 py-1 text-[11px] font-bold text-[#f8e6bd]">
+                    <Crown className="h-3 w-3 text-[#d4af37]" />
+                    Recommended
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-baseline gap-2.5">
+                  <span className="font-luxury text-4xl font-semibold text-[#fffdf7] sm:text-5xl">
+                    {billingCycle === "monthly" ? "₹599" : "₹5,999"}
+                  </span>
+                  <span className="text-sm text-zinc-300">
+                    {billingCycle === "monthly" ? "/month" : "/year (~2 months free)"}
+                  </span>
+                </div>
+
+                <p className="text-xs text-[#f3d59b]/90">
+                  {billingCycle === "monthly"
+                    ? "Or ₹5,999/yr billed annually (~2 months free + Free Setup Pack)"
+                    : "Standard monthly rate: ₹599/mo · Includes Free Setup Pack (worth ₹499)"}
+                </p>
+
+                <ul className="space-y-2.5 pt-2 text-xs sm:text-sm text-zinc-100">
+                  {[
+                    "Unlimited tables across your entire snooker & pool club",
+                    "Everything in Starter + Flexible peak hours & extra-player tariffs",
+                    "Live TV Lounge Board & public club Leaderboard",
+                    "Multi-shift Cash-in-Drawer handover & discrepancy protection",
+                    "WhatsApp retention broadcasts to bring back regulars",
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#f3d59b]" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <a
+                href="#register"
+                onClick={() => {
+                  setSelectedPlan("pro");
+                  setAuthTab("signup");
+                }}
+                className="glass-shimmer flex w-full items-center justify-center gap-2 rounded-2xl border border-[#f3d59b]/55 bg-gradient-to-r from-[#d4af37] via-[#e5c158] to-[#c99b2e] py-3.5 text-sm font-bold text-zinc-950 shadow-lg transition hover:brightness-105 active:scale-[0.985]"
+              >
+                Start Pro 7-Day Free Trial
+                <ArrowRight className="h-4 w-4" />
+              </a>
+            </article>
+          </RevealBlock>
+        </div>
+
+        {/* Optional Setup Pack Row (Directly from Recommended Pricing Tiers) */}
+        <RevealBlock delayMs={180}>
+          <div className="liquid-glass-subtle flex flex-wrap items-center justify-between gap-4 rounded-3xl border-[#f3d59b]/25 p-5 sm:px-7">
+            <div className="flex items-start gap-3.5">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#f3d59b]/35 bg-[#d4af37]/15 text-[#f3d59b]">
+                <Wrench className="h-5 w-5" />
+              </span>
+              <div className="space-y-0.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-sm font-bold text-white sm:text-base">
+                    Optional Setup Pack
+                  </h3>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                      billingCycle === "annual"
+                        ? "border border-emerald-400/40 bg-emerald-500/20 text-emerald-200"
+                        : "border border-amber-400/35 bg-amber-500/15 text-amber-200"
+                    }`}
+                  >
+                    {billingCycle === "annual"
+                      ? "Free with Annual Plan ✓"
+                      : "₹499 one-time · Free with Annual"}
+                  </span>
+                </div>
+                <p className="text-xs text-zinc-300">
+                  Done-for-you onboarding: we configure your tables, hourly/peak
+                  rates, locked UPI QR, and ready-to-print standee PDFs.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              {supportWaHref ? (
+                <a
+                  href={supportWaHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/20 px-4 py-2.5 text-xs font-bold text-emerald-100 transition hover:bg-emerald-500/30"
+                >
+                  <MessageCircle className="h-3.5 w-3.5 text-emerald-300" />
+                  Chat on WhatsApp to Book Demo
+                </a>
+              ) : (
+                <a
+                  href="#register"
+                  className="inline-flex items-center gap-2 rounded-xl border border-[#f3d59b]/40 bg-[#d4af37]/15 px-4 py-2.5 text-xs font-semibold text-[#f8e6bd] transition hover:bg-[#d4af37]/25"
+                >
+                  Claim Free 7-Day Setup →
+                </a>
+              )}
+            </div>
+          </div>
+        </RevealBlock>
       </section>
 
       {/* Animated 3-Step Journey + Luxury Registration Vault */}
@@ -439,9 +707,22 @@ export function HomeShowcase() {
             <div className="mx-auto w-full max-w-2xl space-y-8">
               {/* Centered Luxury Header & Live Slug Preview */}
               <div className="space-y-4 text-center">
-                <div className="inline-flex items-center gap-2 rounded-full border border-[#f3d59b]/30 bg-[#d4af37]/10 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#f8e6bd]">
-                  <Crown className="h-3.5 w-3.5 text-[#d4af37]" />
-                  Club Onboarding Vault
+                <div className="inline-flex flex-wrap items-center justify-center gap-2">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-[#f3d59b]/30 bg-[#d4af37]/10 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#f8e6bd]">
+                    <Crown className="h-3.5 w-3.5 text-[#d4af37]" />
+                    Club Onboarding Vault
+                  </span>
+                  <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3 py-1.5 text-[11px] font-semibold text-emerald-200">
+                    {selectedPlan === "starter" ? "Starter" : "Pro"} ·{" "}
+                    {billingCycle === "annual"
+                      ? selectedPlan === "starter"
+                        ? "₹3,999/yr"
+                        : "₹5,999/yr"
+                      : selectedPlan === "starter"
+                      ? "₹399/mo"
+                      : "₹599/mo"}{" "}
+                    after 7-day trial
+                  </span>
                 </div>
 
                 <h2 className="font-luxury text-3xl font-semibold leading-tight text-[#fffdf7] sm:text-4xl">

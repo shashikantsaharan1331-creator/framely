@@ -22,6 +22,8 @@ export async function GET() {
     return NextResponse.json({
       allowPublicSignup: platform.allowPublicSignup,
       requiresInviteCode: Boolean(platform.signupInviteCode),
+      supportWhatsapp: platform.supportWhatsapp,
+      supportEmail: platform.supportEmail,
     });
   } catch (err: unknown) {
     return NextResponse.json(
