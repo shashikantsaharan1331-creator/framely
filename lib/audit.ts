@@ -8,6 +8,8 @@ export type AuditAction =
   | "session_resumed"
   | "stop_requested"
   | "session_stopped"
+  | "payment_claimed"
+  | "payment_rejected"
   | "session_paid_cash"
   | "session_paid_upi"
   | "session_cancelled"

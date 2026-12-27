@@ -36,6 +36,7 @@ import {
   toWhatsAppDigits,
 } from "@/lib/player-info";
 import { buildLockedUpiLink } from "@/lib/upi";
+import type { PaymentVerificationState } from "@/lib/payment-state";
 import {
   TableSelectorList,
   type PublicTableItem,
@@ -69,6 +70,7 @@ type SessionData = {
   pause_reason?: string | null;
   pause_requested?: boolean;
   pause_request_reason?: string | null;
+  payment_verification?: PaymentVerificationState;
 };
 
 function formatClockTime(iso?: string) {
@@ -101,6 +103,12 @@ function PlayerTablePageInner() {
   const [splitCount, setSplitCount] = useState(1);
   const [activeShareIdx, setActiveShareIdx] = useState(0);
   const [loserName, setLoserName] = useState("");
+
+  // Player <-> Staff Payment Verification state
+  const [paymentRef, setPaymentRef] = useState("");
+  const [claimingPay, setClaimingPay] = useState(false);
+  const [verifiedBanner, setVerifiedBanner] = useState(false);
+  const wasClaimedRef = useRef(false);
 
   // Animated Table Selector Sheet state
   const [selectorOpen, setSelectorOpen] = useState(false);
@@ -188,6 +196,15 @@ function PlayerTablePageInner() {
         serverNow: string;
       }>(`/api/tables/${encodeURIComponent(tableId)}`, { cache: "no-store" });
       if (!ok) throw new Error(data.error || "Failed to load table");
+      const nextClaimed = Boolean(data.session?.payment_verification?.claimed);
+      if (wasClaimedRef.current && !data.session && data.table?.status === "idle") {
+        setVerifiedBanner(true);
+        setPaymentRef("");
+        setLoserName("");
+        setSplitCount(1);
+        setTimeout(() => setVerifiedBanner(false), 6000);
+      }
+      wasClaimedRef.current = nextClaimed;
       setTable(data.table);
       setSession(data.session);
       setOffsetMs(new Date(data.serverNow).getTime() - Date.now());
@@ -415,6 +432,31 @@ function PlayerTablePageInner() {
     waReceiptText
   )}`;
 
+  async function claimPayment(method: "upi" | "cash") {
+    if (!session) return;
+    setClaimingPay(true);
+    setError("");
+    try {
+      const { ok, data } = await fetchJson("/api/sessions/claim-payment", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: session.id,
+          method,
+          reference: method === "upi" ? paymentRef.trim() : "",
+          payerName: (loserName.trim() || session.player_name || "").trim(),
+          amount: payableAmount,
+        }),
+      });
+      if (!ok) throw new Error(data.error || "Failed to notify counter");
+      await loadData();
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Failed to notify counter");
+    } finally {
+      setClaimingPay(false);
+    }
+  }
+
   const isRunning = table.status === "running";
   const isStopRequested = table.status === "stop_requested";
   const isFinalBillReady = Boolean(isStopRequested && session?.stopped_at);
@@ -509,6 +551,14 @@ function PlayerTablePageInner() {
             </div>
           )}
         </header>
+
+        {/* Payment Verified confirmation banner after Staff confirms receipt */}
+        {verifiedBanner && table.status === "idle" && (
+          <div className="flex items-center justify-center gap-2 rounded-2xl border border-teal-400/45 bg-teal-500/15 px-4 py-2.5 text-center text-xs font-semibold text-teal-100 animate-fade-up">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-teal-300" />
+            <span>Payment Verified by Counter — Thank you for playing!</span>
+          </div>
+        )}
 
         {/* Idle View: Compact Single-Screen Check-In Banner (Zero Scrolling Needed) */}
         {table.status === "idle" ? (
@@ -1050,6 +1100,87 @@ function PlayerTablePageInner() {
                   <Smartphone className="h-4 w-4 text-[#f8e6bd]" />
                   Pay Exact ₹{payableAmount.toFixed(2)} via UPI
                 </a>
+
+                {/* Player <-> Staff Payment Verification Handshake */}
+                {session.payment_verification?.claimed ? (
+                  <div className="rounded-2xl border border-[#f0c48d]/45 bg-[#eab377]/15 px-4 py-3 text-left space-y-1 animate-fade-up">
+                    <div className="flex items-center gap-2 text-xs font-bold text-[#f7dec0]">
+                      <Clock className="h-4 w-4 shrink-0 animate-pulse text-[#f0c48d]" />
+                      <span>Payment Sent — Waiting for Counter Verification</span>
+                    </div>
+                    <p className="text-[11px] text-zinc-200">
+                      Marked as paid via{" "}
+                      <strong className="uppercase text-white">
+                        {session.payment_verification.claimMethod || "UPI"}
+                      </strong>
+                      {session.payment_verification.claimRef
+                        ? ` · Ref ${session.payment_verification.claimRef}`
+                        : ""}
+                      {session.payment_verification.claimedBy
+                        ? ` · ${session.payment_verification.claimedBy}`
+                        : ""}
+                      . Stay here — this screen updates once staff confirms.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="liquid-glass-subtle rounded-2xl border-[#f0c48d]/20 p-3.5 text-left space-y-2.5">
+                    {session.payment_verification?.rejected && (
+                      <div className="rounded-xl border border-rose-400/40 bg-rose-500/15 px-3 py-2 text-[11px] text-rose-100">
+                        <strong className="block font-semibold text-rose-200">
+                          Payment not confirmed yet
+                        </strong>
+                        <span>
+                          {session.payment_verification.rejectReason ||
+                            "Please check your UPI app or show your screen at the counter."}
+                        </span>
+                      </div>
+                    )}
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-[#f7dec0]">
+                        Already Paid? Notify Counter
+                      </span>
+                      <span className="text-[10px] text-zinc-400">
+                        Removes confusion
+                      </span>
+                    </div>
+                    <input
+                      type="text"
+                      maxLength={24}
+                      value={paymentRef}
+                      onChange={(e) => setPaymentRef(e.target.value)}
+                      placeholder="Last 4 digits of UPI Ref / UTR (optional)"
+                      className="liquid-glass-subtle w-full rounded-xl px-3 py-2 font-mono text-xs text-white placeholder:font-sans placeholder:text-zinc-500 outline-none focus:border-[#f0c48d]/50"
+                    />
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        disabled={claimingPay}
+                        onClick={() => void claimPayment("upi")}
+                        className="flex items-center justify-center gap-1.5 rounded-xl border border-sky-400/40 bg-sky-500/20 py-2 text-xs font-bold text-sky-100 transition hover:bg-sky-500/30 active:scale-[0.98] disabled:opacity-50"
+                      >
+                        {claimingPay ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                        )}
+                        I&apos;ve Paid UPI
+                      </button>
+                      <button
+                        type="button"
+                        disabled={claimingPay}
+                        onClick={() => void claimPayment("cash")}
+                        className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/15 py-2 text-xs font-bold text-emerald-100 transition hover:bg-emerald-500/25 active:scale-[0.98] disabled:opacity-50"
+                      >
+                        {claimingPay ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                        )}
+                        Paid Cash
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 <div className="flex flex-col items-center gap-2.5 pt-1">
                   <div className="rounded-2xl border-2 border-[#f3d59b]/45 bg-white p-3.5 shadow-[0_20px_40px_-10px_rgba(0,0,0,0.65)]">

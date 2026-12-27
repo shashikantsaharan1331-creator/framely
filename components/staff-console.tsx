@@ -43,6 +43,7 @@ import {
 } from "@/lib/player-info";
 import type { CurrentShiftSummary } from "@/lib/shift";
 import type { WaitlistEntry } from "@/lib/waitlist";
+import type { PaymentVerificationState } from "@/lib/payment-state";
 import { playStaffAlertChime, unlockStaffAudio } from "@/lib/sound-alert";
 import { PinKeypad } from "@/components/pin-keypad";
 import { GlassToast, type GlassToastState } from "@/components/glass-toast";
@@ -73,6 +74,7 @@ type TableRow = {
     pause_reason?: string | null;
     pause_requested?: boolean;
     pause_request_reason?: string | null;
+    payment_verification?: PaymentVerificationState;
   } | null;
 };
 
@@ -259,12 +261,23 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
           setWaitlist(data.waitlist);
         }
 
-        // Sound Alert detection: chime once per newly arriving Stop Request or Pause Request
+        // Sound Alert detection: chime once per newly arriving Stop Request, Pause Request, or Payment Claim
         const currentKeys = new Set<string>();
         let newAlertKind: "stop_requested" | "pause_requested" | null = null;
         for (const tbl of nextTables) {
           const s = tbl.session;
-          if (!s || s.stopped_at || s.ended_at) continue;
+          if (!s) continue;
+          if (s.payment_verification?.claimed && s.payment_verification.claimedAt) {
+            const key = `${s.id}:payment_claimed:${s.payment_verification.claimedAt}`;
+            currentKeys.add(key);
+            if (
+              alertsInitializedRef.current &&
+              !seenAlertKeysRef.current.has(key)
+            ) {
+              newAlertKind = "stop_requested";
+            }
+          }
+          if (s.stopped_at || s.ended_at) continue;
           if (s.status === "stop_requested") {
             const key = `${s.id}:stop_requested`;
             currentKeys.add(key);
@@ -1177,6 +1190,8 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
                   className={`liquid-glass group relative flex flex-col justify-between space-y-4 rounded-[1.75rem] p-5 transition-all duration-300 hover:-translate-y-0.5 ${
                     isPaused
                       ? "border-sky-400/45"
+                      : session?.payment_verification?.claimed
+                      ? "border-[#f0c48d]/60 shadow-[0_0_28px_-12px_rgba(234,179,119,0.5)]"
                       : isStopRequested || isPauseRequested
                       ? "border-amber-400/45 shadow-amber-950/30"
                       : isAwaitingPay
@@ -1255,6 +1270,8 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
                       >
                         {isPaused
                           ? "Paused"
+                          : session?.payment_verification?.claimed
+                          ? "Verify Paid"
                           : isStopRequested
                           ? "Stop Requested"
                           : isPauseRequested
@@ -1466,6 +1483,41 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
 
                     {session && isAwaitingPay && (
                       <>
+                        {session.payment_verification?.claimed && (
+                          <div className="mb-1 flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-[#f0c48d]/45 bg-[#eab377]/15 px-3 py-2 text-xs text-[#f7dec0]">
+                            <div className="min-w-0">
+                              <strong className="block text-white">
+                                Player says PAID ·{" "}
+                                <span className="uppercase">
+                                  {session.payment_verification.claimMethod || "UPI"}
+                                </span>
+                                {session.payment_verification.claimRef
+                                  ? ` (Ref ${session.payment_verification.claimRef})`
+                                  : ""}
+                              </strong>
+                              <span className="text-[11px] text-[#f0c48d]/90">
+                                Check your app / drawer before confirming
+                                {session.payment_verification.claimedBy
+                                  ? ` · ${session.payment_verification.claimedBy}`
+                                  : ""}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() =>
+                                runAction(t.id, "/api/sessions/reject-payment", {
+                                  sessionId: session.id,
+                                  reason:
+                                    "Not received yet — please show your payment confirmation screen at the counter.",
+                                })
+                              }
+                              className="rounded-lg border border-rose-400/40 bg-rose-500/20 px-2.5 py-1 text-[11px] font-semibold text-rose-100 transition hover:bg-rose-500/30 disabled:opacity-50"
+                            >
+                              Not Received
+                            </button>
+                          </div>
+                        )}
                         <button
                           disabled={isBusy}
                           onClick={() => {

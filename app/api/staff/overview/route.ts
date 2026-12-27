@@ -9,6 +9,7 @@ import {
   resolveClub,
 } from "@/lib/club-config";
 import { computeSessionPauseState } from "@/lib/pause-state";
+import { computePaymentVerificationState } from "@/lib/payment-state";
 import { listClubWaitlist } from "@/lib/waitlist";
 
 export async function GET(req: NextRequest) {
@@ -75,6 +76,10 @@ export async function GET(req: NextRequest) {
     string,
     Array<{ action: string; reason: string | null; created_at: string }>
   >();
+  const paymentLogsMap = new Map<
+    string,
+    Array<{ action: string; reason: string | null; created_at: string }>
+  >();
 
   if (sessionIds.length > 0) {
     const { data: logs } = await supabaseAdmin
@@ -87,6 +92,8 @@ export async function GET(req: NextRequest) {
         "pause_rejected",
         "session_paused",
         "session_resumed",
+        "payment_claimed",
+        "payment_rejected",
       ])
       .order("created_at", { ascending: true });
 
@@ -94,6 +101,13 @@ export async function GET(req: NextRequest) {
       if (!log.session_id) continue;
       if (log.action === "session_started") {
         playerMap.set(log.session_id, parsePlayerAuditReason(log.reason));
+      } else if (
+        log.action === "payment_claimed" ||
+        log.action === "payment_rejected"
+      ) {
+        const list = paymentLogsMap.get(log.session_id) ?? [];
+        list.push(log);
+        paymentLogsMap.set(log.session_id, list);
       } else {
         const list = pauseLogsMap.get(log.session_id) ?? [];
         list.push(log);
@@ -108,6 +122,9 @@ export async function GET(req: NextRequest) {
     const player = activeSession ? playerMap.get(activeSession.id) : undefined;
     const pauseState = activeSession
       ? computeSessionPauseState(pauseLogsMap.get(activeSession.id) ?? [], nowMs)
+      : null;
+    const paymentState = activeSession
+      ? computePaymentVerificationState(paymentLogsMap.get(activeSession.id) ?? [])
       : null;
     const raw = (activeSession ?? {}) as Record<string, unknown>;
     const rowName =
@@ -130,6 +147,7 @@ export async function GET(req: NextRequest) {
             pause_reason: pauseState?.lastPauseReason ?? null,
             pause_requested: pauseState?.pauseRequested ?? false,
             pause_request_reason: pauseState?.pauseRequestReason ?? null,
+            payment_verification: paymentState ?? undefined,
           }
         : null,
     };

@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { parsePlayerAuditReason } from "@/lib/player-info";
 import { computeSessionPauseState } from "@/lib/pause-state";
+import {
+  computePaymentVerificationState,
+  type PaymentVerificationState,
+} from "@/lib/payment-state";
 import { getClubMetaConfig, getEffectiveTablePricing } from "@/lib/club-config";
 
 export async function GET(
@@ -49,6 +53,7 @@ export async function GET(
     pause_reason?: string | null;
     pause_requested?: boolean;
     pause_request_reason?: string | null;
+    payment_verification?: PaymentVerificationState;
   }) | null = session;
 
   if (session) {
@@ -68,12 +73,15 @@ export async function GET(
         "pause_rejected",
         "session_paused",
         "session_resumed",
+        "payment_claimed",
+        "payment_rejected",
       ])
       .order("created_at", { ascending: true });
 
     const startLog = (logs ?? []).find((l) => l.action === "session_started");
     const parsed = parsePlayerAuditReason(startLog?.reason);
     const pauseState = computeSessionPauseState(logs ?? [], nowMs);
+    const paymentState = computePaymentVerificationState(logs ?? []);
 
     enrichedSession = {
       ...session,
@@ -86,6 +94,7 @@ export async function GET(
       pause_reason: pauseState.lastPauseReason,
       pause_requested: pauseState.pauseRequested,
       pause_request_reason: pauseState.pauseRequestReason,
+      payment_verification: paymentState,
     };
   }
 
