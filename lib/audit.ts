@@ -16,6 +16,7 @@ export type AuditAction =
   | "club_subscription_updated"
   | "shift_closed"
   | "auth_failed_attempt"
+  | "auth_staff_unlocked"
   | "platform_settings_updated"
   | "club_support_ticket";
 

@@ -59,6 +59,7 @@ export async function resolveClub(clubKey?: string | null): Promise<{
   }
 
   const normalized = clubKey.trim().toLowerCase();
+  const normalizedSlug = slugifyClubName(clubKey);
 
   // Check explicit slug registrations in audit_logs first
   const { data: slugLogs } = await supabaseAdmin
@@ -84,9 +85,11 @@ export async function resolveClub(clubKey?: string | null): Promise<{
     }
   }
 
-  // Fallback: match slugified name
+  // Fallback: exact club name or slugified name match
   return (
-    clubs.find((c) => slugifyClubName(c.name) === normalized) ?? null
+    clubs.find((c) => c.name.trim().toLowerCase() === normalized) ??
+    clubs.find((c) => slugifyClubName(c.name) === normalizedSlug) ??
+    null
   );
 }
 

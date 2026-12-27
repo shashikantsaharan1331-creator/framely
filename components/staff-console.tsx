@@ -83,9 +83,13 @@ function formatClockTime(iso?: string) {
 
 export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
   const storageKey = `framely_staff_pin_${clubKey || "default"}`;
+  const clubStorageKey = "framely_staff_club_default";
+  const [clubInput, setClubInput] = useState("");
+  const [activeClubKey, setActiveClubKey] = useState(clubKey || "");
   const [pinInput, setPinInput] = useState("");
   const pinInputRef = useRef<HTMLInputElement>(null);
   const [pin, setPin] = useState<string | null>(null);
+  const [staffLocked, setStaffLocked] = useState(false);
   const [authError, setAuthError] = useState("");
   const [actionError, setActionError] = useState("");
   const [clubInfo, setClubInfo] = useState<{
@@ -140,29 +144,41 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
   const [shiftSuccess, setShiftSuccess] = useState("");
 
   const loadOverview = useCallback(
-    async (activePin: string) => {
+    async (activePin: string, overrideClub?: string): Promise<boolean> => {
       try {
-        const q = clubKey ? `?clubKey=${encodeURIComponent(clubKey)}` : "";
+        const effectiveClub = (overrideClub ?? activeClubKey).trim();
+        const q = effectiveClub
+          ? `?clubKey=${encodeURIComponent(effectiveClub)}`
+          : "";
         const { ok, status, data } = await fetchJson<{
           club?: { id: string; name: string; slug: string };
           subscription?: { planStatus: string; isActiveOrTrial: boolean };
           tables?: TableRow[];
           lanOrigin?: string | null;
           serverNow?: string;
+          staffLocked?: boolean;
         }>(`/api/staff/overview${q}`, {
           headers: { "x-staff-pin": activePin },
           cache: "no-store",
         });
 
-        if (status === 401 || status === 429) {
+        if (status === 401 || status === 423 || status === 429) {
           if (status === 401) {
             sessionStorage.removeItem(storageKey);
             setPin(null);
             setPinInput("");
+            setStaffLocked(false);
+          } else if (status === 423 || data.staffLocked) {
+            sessionStorage.removeItem(storageKey);
+            setPin(null);
+            setPinInput("");
+            setStaffLocked(true);
           }
           setAuthError(
             data.error ||
-              (status === 429
+              (status === 423
+                ? "Staff Vault locked after 10 wrong attempts. Enter the 4-digit Owner PIN to unlock."
+                : status === 429
                 ? "Too many wrong PIN attempts. Please wait."
                 : "Wrong PIN. Please try again.")
           );
@@ -179,6 +195,7 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
 
         if (data.club) setClubInfo(data.club);
         if (data.subscription) setSubscription(data.subscription);
+        setStaffLocked(false);
         setTables(data.tables ?? []);
         setNowMs(
           data.serverNow ? new Date(data.serverNow).getTime() : Date.now()
@@ -201,7 +218,7 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
         return false;
       }
     },
-    [clubKey, storageKey]
+    [activeClubKey, storageKey]
   );
 
   useEffect(() => {
@@ -210,8 +227,13 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
       setNowMs(Date.now());
       setOrigin(window.location.origin);
       const saved = sessionStorage.getItem(storageKey);
-      if (!saved) return;
-      void loadOverview(saved).then((verified) => {
+      const savedClub = clubKey || sessionStorage.getItem(clubStorageKey) || "";
+      if (!saved || !savedClub) return;
+      if (!clubKey) {
+        setClubInput(savedClub);
+        setActiveClubKey(savedClub);
+      }
+      void loadOverview(saved, savedClub).then((verified) => {
         if (!cancelled && verified) {
           setPin(saved);
         }
@@ -221,7 +243,7 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
       cancelled = true;
       clearTimeout(restore);
     };
-  }, [storageKey, loadOverview]);
+  }, [clubKey, storageKey, loadOverview]);
 
   useEffect(() => {
     if (!pin) return;
@@ -241,12 +263,21 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
 
   async function handleUnlock(e: React.FormEvent) {
     e.preventDefault();
+    const targetClub = (clubKey || clubInput).trim();
     const cleaned = pinInput.trim();
+    if (!targetClub) {
+      setAuthError("Please enter your club name first.");
+      return;
+    }
     if (!cleaned) return;
     setUnlocking(true);
     setAuthError("");
-    const verified = await loadOverview(cleaned);
+    const verified = await loadOverview(cleaned, targetClub);
     if (verified) {
+      setActiveClubKey(targetClub);
+      if (!clubKey) {
+        sessionStorage.setItem(clubStorageKey, targetClub);
+      }
       sessionStorage.setItem(storageKey, cleaned);
       setPin(cleaned);
     }
@@ -389,7 +420,8 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
     setShiftSuccess("");
     setShiftNotes("");
     try {
-      const q = clubKey ? `?clubKey=${encodeURIComponent(clubKey)}` : "";
+      const effectiveClub = activeClubKey || clubInfo?.slug || "";
+      const q = effectiveClub ? `?clubKey=${encodeURIComponent(effectiveClub)}` : "";
       const { ok, data } = await fetchJson<{
         currentShift?: CurrentShiftSummary;
       }>(`/api/staff/shift${q}`, {
@@ -429,7 +461,7 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
         },
         body: JSON.stringify({
           clubId: clubInfo?.id,
-          clubKey,
+          clubKey: activeClubKey || clubInfo?.slug,
           staffName: shiftStaffName.trim(),
           countedCash: hasCountedCash ? Number(shiftCountedCash) : null,
           notes: shiftNotes.trim(),
@@ -479,19 +511,53 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
             </div>
           </div>
 
-          <input
-            ref={pinInputRef}
-            type="password"
-            inputMode="numeric"
-            pattern="\d{4}"
-            maxLength={4}
-            value={pinInput}
-            onChange={(e) =>
-              setPinInput(e.target.value.replace(/\D/g, "").slice(0, 4))
-            }
-            placeholder="••••"
-            className="liquid-glass-subtle w-full rounded-2xl px-4 py-3.5 text-center font-mono text-2xl tracking-[0.5em] text-white placeholder:text-zinc-600 outline-none transition focus:border-emerald-400/60"
-          />
+          {!clubKey && (
+            <label className="block space-y-1 text-xs">
+              <span className="text-zinc-300">Club Name or Code</span>
+              <input
+                type="text"
+                required
+                value={clubInput}
+                onChange={(e) => {
+                  setClubInput(e.target.value);
+                  setStaffLocked(false);
+                  setAuthError("");
+                }}
+                placeholder="Enter exact club name (e.g. The Snookey Cafe)"
+                className="liquid-glass-subtle w-full rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-400/60"
+              />
+            </label>
+          )}
+
+          {(clubKey || clubInput.trim().length > 0) && (
+            <div className="space-y-3 animate-fade-up">
+              {staffLocked && (
+                <div className="rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-xs text-amber-100">
+                  Staff Vault locked after 10 wrong attempts. Enter the{" "}
+                  <strong className="text-white">4-digit Owner PIN</strong>{" "}
+                  below to unlock and reset attempts.
+                </div>
+              )}
+
+              <input
+                ref={pinInputRef}
+                type="password"
+                inputMode="numeric"
+                pattern="\d{4}"
+                maxLength={4}
+                value={pinInput}
+                onChange={(e) =>
+                  setPinInput(e.target.value.replace(/\D/g, "").slice(0, 4))
+                }
+                placeholder="••••"
+                className={`liquid-glass-subtle w-full rounded-2xl px-4 py-3.5 text-center font-mono text-2xl tracking-[0.5em] text-white placeholder:text-zinc-600 outline-none transition ${
+                  staffLocked
+                    ? "border-amber-400/50 focus:border-amber-400"
+                    : "focus:border-emerald-400/60"
+                }`}
+              />
+            </div>
+          )}
 
           {authError && (
             <p className="rounded-xl border border-red-400/30 bg-red-500/15 px-3 py-2 text-center text-xs text-red-200">
@@ -501,15 +567,19 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
 
           <button
             type="submit"
-            disabled={unlocking}
-            className="glass-shimmer flex w-full items-center justify-center gap-2 rounded-2xl border border-emerald-300/40 bg-gradient-to-r from-emerald-500 to-teal-400 py-3.5 font-bold text-emerald-950 shadow-lg shadow-emerald-950/50 transition active:scale-[0.98] disabled:opacity-50"
+            disabled={unlocking || !(clubKey || clubInput.trim())}
+            className={`glass-shimmer flex w-full items-center justify-center gap-2 rounded-2xl border py-3.5 font-bold shadow-lg transition active:scale-[0.98] disabled:opacity-50 ${
+              staffLocked
+                ? "border-amber-300/50 bg-gradient-to-r from-amber-400 to-orange-400 text-zinc-950"
+                : "border-emerald-300/40 bg-gradient-to-r from-emerald-500 to-teal-400 text-emerald-950 shadow-emerald-950/50"
+            }`}
           >
             {unlocking ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
               <Unlock className="h-4 w-4" />
             )}
-            Unlock Dashboard
+            {staffLocked ? "Unlock with Owner PIN" : "Unlock Dashboard"}
           </button>
 
           <p className="text-center text-[11px] text-zinc-400">
@@ -592,9 +662,10 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
 
   const normalizedOrigin = origin.trim().replace(/\/+$/, "");
   const qrUrl = qrTable ? `${normalizedOrigin}/t/${qrTable.id}` : "";
-  const qrHref = clubKey ? `/c/${clubKey}/qr` : "/staff/qr";
-  const ownerHref = clubKey ? `/c/${clubKey}/owner` : "/owner";
-  const tvHref = clubKey ? `/c/${clubKey}/tv` : "/tv";
+  const navSlug = clubKey || clubInfo?.slug || "";
+  const qrHref = navSlug ? `/c/${navSlug}/qr` : "/staff/qr";
+  const ownerHref = navSlug ? `/c/${navSlug}/owner` : "/owner";
+  const tvHref = navSlug ? `/c/${navSlug}/tv` : "/tv";
 
   return (
     <main className="snooker-baize-bg relative min-h-screen overflow-hidden px-4 py-6 text-white sm:px-6">
@@ -659,8 +730,10 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
             <button
               onClick={() => {
                 sessionStorage.removeItem(storageKey);
+                if (!clubKey) sessionStorage.removeItem(clubStorageKey);
                 setPin(null);
                 setPinInput("");
+                setStaffLocked(false);
               }}
               className="liquid-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-zinc-200 transition hover:bg-white/10 active:scale-95"
             >

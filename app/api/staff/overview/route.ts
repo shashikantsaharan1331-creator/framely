@@ -20,8 +20,12 @@ export async function GET(req: NextRequest) {
   const auth = await verifyClubStaffOrOwnerPin(req, club.id);
   if (!auth.ok) {
     return NextResponse.json(
-      { error: auth.error || "Invalid PIN" },
-      { status: auth.locked ? 429 : 401 }
+      {
+        error: auth.error || "Invalid PIN",
+        staffLocked: Boolean(auth.staffLocked),
+        remainingAttempts: auth.remainingAttempts,
+      },
+      { status: auth.staffLocked ? 423 : auth.locked ? 429 : 401 }
     );
   }
 

@@ -13,28 +13,19 @@ import {
   signOwnerSessionToken,
   verifyPassword,
 } from "@/lib/security";
-import { matchStoredPin } from "@/lib/staff-auth";
+import { verifyClubStaffPinWithLockout } from "@/lib/staff-auth";
 
 export async function GET() {
   try {
-    const [clubsWithMeta, platform] = await Promise.all([
-      listAllClubsWithMeta(),
-      getPlatformSettings(),
-    ]);
+    const platform = await getPlatformSettings();
 
     return NextResponse.json({
-      clubs: clubsWithMeta.map(({ club, meta }) => ({
-        id: club.id,
-        name: club.name,
-        slug: meta.slug,
-        planStatus: meta.subscription.planStatus,
-      })),
       allowPublicSignup: platform.allowPublicSignup,
       requiresInviteCode: Boolean(platform.signupInviteCode),
     });
   } catch (err: unknown) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Failed to load clubs" },
+      { error: err instanceof Error ? err.message : "Failed to load settings" },
       { status: 500 }
     );
   }
@@ -65,50 +56,45 @@ export async function POST(req: NextRequest) {
         typeof body.pin === "string" ? body.pin.replace(/\D/g, "") : "";
       if (!clubKey || pin.length !== 4) {
         return NextResponse.json(
-          { error: "Select a club and enter a 4-digit Staff PIN" },
+          { error: "Enter your club name and 4-digit PIN" },
           { status: 400 }
         );
       }
 
       const club = await resolveClub(clubKey);
       if (!club) {
-        return NextResponse.json({ error: "Club not found" }, { status: 404 });
+        return NextResponse.json(
+          { error: "No club found with that name or code." },
+          { status: 404 }
+        );
       }
 
-      const scopeKey = `pin:${club.id}:staff:${clientIp}`;
-      const rate = await checkAuthRateLimit(scopeKey);
-      if (!rate.allowed) {
+      const pinCheck = await verifyClubStaffPinWithLockout({
+        clubId: club.id,
+        inputPin: pin,
+        workerPinHash: club.worker_pin_hash,
+        ownerPinHash: club.owner_pin_hash,
+        clientIp,
+      });
+
+      if (!pinCheck.ok) {
         return NextResponse.json(
           {
-            error: `Too many wrong PIN attempts. Try again in ${Math.ceil(
-              rate.retryAfterSec / 60
-            )} min.`,
+            error: pinCheck.error || "Wrong PIN. Please try again.",
+            staffLocked: Boolean(pinCheck.staffLocked),
+            remainingAttempts: pinCheck.remainingAttempts,
           },
-          { status: 429 }
+          { status: pinCheck.staffLocked ? 423 : pinCheck.locked ? 429 : 401 }
         );
       }
 
-      const staffFallback = process.env.STAFF_PIN ?? "2728";
-      const ownerFallback = process.env.OWNER_PIN ?? "9090";
-      const ok =
-        matchStoredPin(pin, club.worker_pin_hash, staffFallback) ||
-        matchStoredPin(pin, club.owner_pin_hash, ownerFallback);
-
-      if (!ok) {
-        await recordAuthFailure(scopeKey);
-        return NextResponse.json(
-          { error: "Wrong Staff PIN. Please try again." },
-          { status: 401 }
-        );
-      }
-
-      clearMemoryAuthFailures(scopeKey);
       const clubsWithMeta = await listAllClubsWithMeta();
       const matchedMeta = clubsWithMeta.find((c) => c.club.id === club.id);
       const slug = matchedMeta?.meta.slug ?? club.id;
 
       return NextResponse.json({
-        role: "staff",
+        role: pinCheck.role,
+        unlockedByOwner: Boolean(pinCheck.unlockedByOwner),
         club: {
           id: club.id,
           name: club.name,

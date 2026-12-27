@@ -14,6 +14,7 @@ import {
   RefreshCw,
   Loader2,
   ArrowLeft,
+  ArrowRight,
   Calendar,
   History,
   ReceiptText,
@@ -299,6 +300,13 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
 
   // Owner Profile, Support & Feedback/Issue modal
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+
+  // Collapsible / Windowed Owner Sections (reduces scrolling)
+  const [collectionModalOpen, setCollectionModalOpen] = useState(false);
+  const [tablesModalOpen, setTablesModalOpen] = useState(false);
+  const [selectedTableFilter, setSelectedTableFilter] = useState<string | null>(
+    null
+  );
   const [profileTab, setProfileTab] = useState<
     "profile" | "support" | "report"
   >("profile");
@@ -976,20 +984,32 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
   return (
     <main className="snooker-baize-bg relative min-h-screen overflow-hidden px-4 py-6 text-white sm:px-6">
       <div className="relative mx-auto max-w-5xl space-y-6 animate-fade-up">
-        {/* Header */}
+        {/* Header — Profile at top-left corner, controls cleanly on first page */}
         <header className="liquid-glass flex flex-wrap items-center justify-between gap-4 rounded-3xl px-5 py-4">
           <div className="flex items-center gap-3">
-            <Link
-              href={staffHref}
-              className="liquid-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-zinc-200 hover:bg-white/10"
+            <button
+              type="button"
+              onClick={() => openProfileModal("profile")}
+              className="group inline-flex items-center gap-2 rounded-2xl border border-[#f3d59b]/40 bg-gradient-to-br from-[#d4af37]/20 to-amber-500/10 px-3 py-2 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#f3d59b]/70 hover:bg-[#d4af37]/25 active:scale-95"
+              title="Owner Profile, Support & Issue Report"
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Staff
-            </Link>
+              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-[#f3d59b]/50 bg-[#d4af37]/25 text-[#f8e6bd] transition-transform duration-200 group-hover:scale-105">
+                <UserCircle className="h-5 w-5" />
+              </span>
+              <span className="hidden sm:block">
+                <span className="block text-[9px] font-semibold uppercase tracking-widest text-[#f3d59b]">
+                  Account
+                </span>
+                <span className="block text-xs font-bold text-white">
+                  {data?.ownerProfile?.ownerName?.split(" ")[0] || "Profile"}
+                </span>
+              </span>
+            </button>
+
             <div>
               <div className="flex items-center gap-1.5">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-300">
-                  {data?.clubName || "Snooker Club"} · Owner View
+                  {data?.clubName || "Snooker Club"} · Owner Vault
                 </p>
                 <button
                   type="button"
@@ -1000,8 +1020,8 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
                   <Pencil className="h-3 w-3" />
                 </button>
               </div>
-              <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
-                Cash vs. UPI & Audit Ledger
+              <h1 className="font-luxury text-xl font-semibold tracking-tight sm:text-2xl">
+                Executive Command
               </h1>
             </div>
           </div>
@@ -1030,6 +1050,13 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
                   : `Trial · ${sub.daysLeft}d`}
               </button>
             )}
+            <Link
+              href={staffHref}
+              className="liquid-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-zinc-200 hover:bg-white/10"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 text-emerald-300" />
+              Staff View
+            </Link>
             <button
               type="button"
               onClick={openPricingModal}
@@ -1053,14 +1080,6 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
             >
               <Plus className="h-3.5 w-3.5" />
               Add Table
-            </button>
-            <button
-              type="button"
-              onClick={() => openProfileModal("profile")}
-              className="liquid-pill inline-flex items-center gap-1.5 rounded-xl border-amber-300/35 bg-amber-400/15 px-3.5 py-2 text-xs font-semibold text-amber-100 hover:bg-amber-400/25"
-            >
-              <UserCircle className="h-3.5 w-3.5 text-amber-300" />
-              Profile
             </button>
             <button
               type="button"
@@ -1216,679 +1235,959 @@ export function OwnerConsoleView({ clubKey }: { clubKey?: string }) {
           </div>
         </section>
 
-        {/* Cash vs UPI Split Bar */}
-        <section className="liquid-glass-subtle rounded-2xl p-4 space-y-2.5">
-          <div className="flex items-center justify-between text-xs font-medium">
-            <span className="text-emerald-300">Cash ({cashPct}%)</span>
-            <span className="text-zinc-400">Payment Split</span>
-            <span className="text-sky-300">UPI ({upiPct}%)</span>
-          </div>
-          <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-white/10">
-            <div
-              className="bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500"
-              style={{ width: `${cashPct}%` }}
-            />
-            <div
-              className="bg-gradient-to-r from-sky-400 to-blue-500 transition-all duration-500"
-              style={{ width: `${upiPct}%` }}
-            />
-          </div>
+        {/* Highlighted Primary Action Windows (Reduces Scrolling) */}
+        <section className="grid gap-4 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => setCollectionModalOpen(true)}
+            className="glass-shimmer luxury-vault luxury-vault-glow group flex items-center justify-between gap-4 rounded-[2rem] border-[#f3d59b]/45 p-6 text-left transition-all duration-300 hover:-translate-y-1 active:scale-[0.985]"
+          >
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#f3d59b]/40 bg-[#d4af37]/20 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-[#f8e6bd]">
+                <Banknote className="h-3.5 w-3.5 text-[#d4af37]" />
+                Cash Collection & Ledger
+              </span>
+              <h2 className="font-luxury text-2xl font-semibold text-white">
+                ₹{summary.totalRevenue.toFixed(2)}{" "}
+                <span className="font-sans text-xs font-normal text-zinc-300">
+                  ({summary.paidCount} paid)
+                </span>
+              </h2>
+              <p className="text-xs text-zinc-300">
+                Open Cash vs. UPI split, Audit Trail, Sessions, Contacts & Shift
+                Reconciliation
+              </p>
+            </div>
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#f3d59b]/45 bg-[#d4af37]/20 text-[#f8e6bd] transition-transform duration-300 group-hover:translate-x-1">
+              <ArrowRight className="h-5 w-5" />
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedTableFilter(null);
+              setTablesModalOpen(true);
+            }}
+            className="glass-shimmer liquid-glass group flex items-center justify-between gap-4 rounded-[2rem] border-emerald-400/45 bg-gradient-to-br from-emerald-500/20 via-emerald-950/40 to-teal-500/15 p-6 text-left shadow-[0_20px_45px_-15px_rgba(16,185,129,0.3)] transition-all duration-300 hover:-translate-y-1 hover:border-emerald-300/70 active:scale-[0.985]"
+          >
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-emerald-200">
+                <Users className="h-3.5 w-3.5 text-emerald-300" />
+                Tables, Revenue & Players
+              </span>
+              <h2 className="font-luxury text-2xl font-semibold text-white">
+                {data?.tableBreakdown.length ?? 0} Tables{" "}
+                <span className="font-sans text-xs font-semibold text-emerald-300">
+                  · {summary.openCount} live now
+                </span>
+              </h2>
+              <p className="text-xs text-zinc-300">
+                Inspect table earnings, live timers & complete player details
+                for each table
+              </p>
+            </div>
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-emerald-300/45 bg-emerald-500/25 text-emerald-100 transition-transform duration-300 group-hover:translate-x-1">
+              <ArrowRight className="h-5 w-5" />
+            </span>
+          </button>
         </section>
 
-        {/* Per-Table Breakdown & Management */}
-        <section className="liquid-glass rounded-3xl p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-zinc-300">
-              Tables & Revenue Breakdown
-            </h2>
-            <span className="text-[11px] text-zinc-400">
-              Owner-only table controls
-            </span>
-          </div>
-          {(data?.tableBreakdown.length ?? 0) === 0 ? (
-            <p className="py-4 text-center text-xs text-zinc-400">
-              No tables yet. Click Add Table above to create one.
-            </p>
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {/* Compact Live Floor Strip on First Page */}
+        {(data?.tableBreakdown.length ?? 0) > 0 && (
+          <section className="liquid-glass rounded-3xl p-4 space-y-2.5">
+            <div className="flex items-center justify-between px-1 text-xs">
+              <span className="font-semibold uppercase tracking-wider text-zinc-300">
+                Live Floor Quick View
+              </span>
+              <span className="text-[11px] text-zinc-400">
+                Tap any table to open its revenue & player history
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-2">
               {data?.tableBreakdown.map((tbl) => {
                 const active = tbl.activeSession;
-                const syncedNow = nowMs ? nowMs + offsetMs : 0;
-                const endMs = active
-                  ? active.stopped_at
-                    ? new Date(active.stopped_at).getTime()
-                    : syncedNow
-                  : 0;
-                const rawElapsedSec =
-                  active && endMs > 0
-                    ? Math.max(
-                        0,
-                        Math.floor(
-                          (endMs - new Date(active.started_at).getTime()) / 1000
-                        )
-                      )
-                    : 0;
-                const activeElapsedSec = Math.max(
-                  0,
-                  rawElapsedSec - (active?.total_paused_sec ?? 0)
-                );
-                const liveEst = active
-                  ? active.amount_due != null
-                    ? Number(active.amount_due)
-                    : calculateHourlyBill(
-                        activeElapsedSec,
-                        Number(tbl.rate_per_min),
-                        {
-                          rules: tbl.pricing,
-                          playerCount: active.player_count ?? 2,
-                          startedAt: active.started_at,
-                        }
-                      ).amountDue
-                  : 0;
-
                 return (
-                  <div
+                  <button
                     key={tbl.tableId}
-                    className={`liquid-glass-subtle rounded-2xl p-3.5 space-y-2 ${
+                    type="button"
+                    onClick={() => {
+                      setSelectedTableFilter(tbl.tableId);
+                      setTablesModalOpen(true);
+                    }}
+                    className={`liquid-pill inline-flex items-center gap-2 rounded-2xl px-3.5 py-2 text-xs font-semibold transition-all duration-200 hover:-translate-y-0.5 ${
                       active?.is_paused
-                        ? "border-sky-400/40 bg-sky-500/[0.06]"
+                        ? "border-sky-400/45 bg-sky-500/15 text-sky-100"
                         : active
-                        ? "border-emerald-400/35 bg-emerald-500/[0.06]"
-                        : ""
+                        ? "border-emerald-400/45 bg-emerald-500/15 text-emerald-100"
+                        : "text-zinc-300 hover:bg-white/10"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        <span className="block truncate font-semibold text-white">
-                          {tbl.label}
-                        </span>
-                        <span className="text-[10px] text-zinc-400">
-                          ₹{Number(tbl.rate_per_min).toFixed(0)}/hr
-                          {tbl.pricing?.minMinutes
-                            ? ` · Min ${tbl.pricing.minMinutes}m`
-                            : ""}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold text-emerald-300 tabular-nums">
-                          ₹{tbl.totalRevenue.toFixed(2)}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(tbl)}
-                          title="Edit or Remove Table"
-                          className="liquid-pill rounded-lg p-1.5 text-zinc-300 transition hover:bg-white/10 hover:text-white"
-                        >
-                          <Pencil className="h-3 w-3" />
-                        </button>
-                      </div>
-                    </div>
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        active?.is_paused
+                          ? "bg-sky-400"
+                          : active
+                          ? "bg-emerald-400 animate-pulse"
+                          : "bg-zinc-500"
+                      }`}
+                    />
+                    <span>{tbl.label}</span>
+                    {active?.player_name && (
+                      <span className="text-[11px] text-zinc-300">
+                        · {active.player_name}
+                      </span>
+                    )}
+                    <span className="font-mono text-[11px] text-[#f3d59b]">
+                      ₹{tbl.totalRevenue.toFixed(0)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
-                    {active && (
-                      <div className="rounded-xl border border-emerald-400/25 bg-black/25 px-2.5 py-2 text-[11px] space-y-1">
-                        <div className="flex items-center justify-between">
-                          <span
-                            className={`inline-flex items-center gap-1.5 font-semibold ${
-                              active.is_paused
-                                ? "text-sky-300"
-                                : "text-emerald-300"
-                            }`}
-                          >
-                            <span className="relative flex h-2 w-2">
-                              {!active.is_paused && (
-                                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                              )}
+        {/* Modal Window 1: Cash Collection, Shifts & Audit Ledger */}
+        {collectionModalOpen && (
+          <div
+            className="animate-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-2 backdrop-blur-md sm:items-center sm:p-4"
+            onClick={() => setCollectionModalOpen(false)}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="animate-sheet-up luxury-vault max-h-[90vh] w-full max-w-4xl space-y-5 overflow-y-auto rounded-[2rem] border-[#f3d59b]/35 p-5 sm:p-7"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#f3d59b]">
+                    {data?.clubName || "Club"} · Financial Ledger
+                  </p>
+                  <h2 className="font-luxury text-2xl font-semibold text-white">
+                    Cash Collection, Sessions & Audit
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCollectionModalOpen(false)}
+                  className="liquid-pill rounded-full p-2 text-zinc-300 hover:text-white"
+                  aria-label="Close Cash Collection window"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* Cash vs UPI Split Bar */}
+              <div className="liquid-glass-subtle rounded-2xl p-4 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium">
+                  <span className="text-emerald-300">
+                    Cash: ₹{summary.cashTotal.toFixed(2)} ({cashPct}%)
+                  </span>
+                  <span className="font-bold text-white">
+                    Total: ₹{summary.totalRevenue.toFixed(2)}
+                  </span>
+                  <span className="text-sky-300">
+                    UPI: ₹{summary.upiTotal.toFixed(2)} ({upiPct}%)
+                  </span>
+                </div>
+                <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-white/10">
+                  <div
+                    className="bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500"
+                    style={{ width: `${cashPct}%` }}
+                  />
+                  <div
+                    className="bg-gradient-to-r from-sky-400 to-blue-500 transition-all duration-500"
+                    style={{ width: `${upiPct}%` }}
+                  />
+                </div>
+              </div>
+
+              {/* Audit Log / Sessions / Contacts / Shifts Tabs */}
+              <section className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="liquid-pill inline-flex flex-wrap rounded-2xl p-1">
+                    <button
+                      onClick={() => setActiveTab("audit")}
+                      className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                        activeTab === "audit"
+                          ? "bg-amber-400/25 text-amber-200"
+                          : "text-zinc-400 hover:text-zinc-200"
+                      }`}
+                    >
+                      <History className="h-3.5 w-3.5" />
+                      Audit Trail ({data?.auditLogs.length ?? 0})
+                    </button>
+                    <button
+                      onClick={() => setActiveTab("sessions")}
+                      className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                        activeTab === "sessions"
+                          ? "bg-emerald-500/25 text-emerald-200"
+                          : "text-zinc-400 hover:text-zinc-200"
+                      }`}
+                    >
+                      <ReceiptText className="h-3.5 w-3.5" />
+                      Sessions ({data?.sessions.length ?? 0})
+                    </button>
+                    <button
+                      onClick={() => setActiveTab("contacts")}
+                      className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                        activeTab === "contacts"
+                          ? "bg-sky-500/25 text-sky-200"
+                          : "text-zinc-400 hover:text-zinc-200"
+                      }`}
+                    >
+                      <Users className="h-3.5 w-3.5" />
+                      Contacts ({data?.contacts.length ?? 0})
+                    </button>
+                    <button
+                      onClick={() => setActiveTab("shifts")}
+                      className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                        activeTab === "shifts"
+                          ? "bg-emerald-500/25 text-emerald-200"
+                          : "text-zinc-400 hover:text-zinc-200"
+                      }`}
+                    >
+                      <ClipboardCheck className="h-3.5 w-3.5" />
+                      Shifts ({data?.shifts?.handovers.length ?? 0})
+                    </button>
+                  </div>
+
+                  {activeTab === "contacts" && (data?.contacts.length ?? 0) > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const escapeCsv = (val: string) => {
+                          const safe = /^[=+\-@\t\r]/.test(val) ? `'${val}` : val;
+                          return `"${safe.replaceAll('"', '""')}"`;
+                        };
+                        const rows = [
+                          ["Name", "Mobile", "Visits", "Total Spent (INR)", "Last Visit"],
+                          ...(data?.contacts ?? []).map((c) => [
+                            c.name,
+                            c.phone ?? "",
+                            String(c.visits),
+                            c.totalSpent.toFixed(2),
+                            new Date(c.lastVisitAt).toISOString(),
+                          ]),
+                        ];
+                        const csv = rows
+                          .map((r) => r.map(escapeCsv).join(","))
+                          .join("\n");
+                        const blob = new Blob([csv], {
+                          type: "text/csv;charset=utf-8;",
+                        });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement("a");
+                        a.href = url;
+                        a.download = `framely-player-contacts-${range}.csv`;
+                        a.click();
+                        URL.revokeObjectURL(url);
+                      }}
+                      className="liquid-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/20"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Export CSV
+                    </button>
+                  )}
+
+                  {activeTab === "sessions" && (
+                    <div className="liquid-pill inline-flex rounded-xl p-1 text-[11px]">
+                      {(["all", "paid", "cancelled"] as const).map((f) => (
+                        <button
+                          key={f}
+                          onClick={() => setSessionFilter(f)}
+                          className={`rounded-lg px-2.5 py-1 font-semibold capitalize ${
+                            sessionFilter === f
+                              ? "bg-white/15 text-white"
+                              : "text-zinc-400"
+                          }`}
+                        >
+                          {f}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {activeTab === "audit" ? (
+                  <div className="space-y-2.5">
+                    {(data?.auditLogs.length ?? 0) === 0 && (
+                      <p className="py-6 text-center text-xs text-zinc-400">
+                        No audit events recorded in this period yet.
+                      </p>
+                    )}
+                    {data?.auditLogs.map((log) => {
+                      const isCancel = log.action === "session_cancelled";
+                      const isPay = log.action.startsWith("session_paid");
+
+                      return (
+                        <div
+                          key={log.id}
+                          className={`liquid-glass-subtle flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3 ${
+                            isCancel ? "border-rose-400/35 bg-rose-500/10" : ""
+                          }`}
+                        >
+                          <div className="space-y-0.5">
+                            <div className="flex items-center gap-2">
                               <span
-                                className={`relative inline-flex h-2 w-2 rounded-full ${
-                                  active.is_paused
-                                    ? "bg-sky-400"
-                                    : "bg-emerald-400"
+                                className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                                  isCancel
+                                    ? "bg-rose-500/25 text-rose-200"
+                                    : isPay
+                                    ? "bg-emerald-500/20 text-emerald-200"
+                                    : "bg-white/10 text-zinc-300"
                                 }`}
-                              />
-                            </span>
-                            {active.is_paused
-                              ? "Paused"
-                              : active.stopped_at
-                              ? "Unpaid"
-                              : active.status === "stop_requested"
-                              ? "Stop Req"
-                              : "Running"}
-                          </span>
-                          <span className="inline-flex items-center gap-1 font-mono font-bold text-white tabular-nums">
-                            <Clock className="h-3 w-3 text-emerald-400" />
-                            {formatElapsedHMS(
-                              active.started_at,
-                              syncedNow,
-                              active.stopped_at,
-                              active.total_paused_sec ?? 0
+                              >
+                                {log.action.replaceAll("_", " ")}
+                              </span>
+                              {log.table_label && (
+                                <span className="text-xs font-semibold text-white">
+                                  {log.table_label}
+                                </span>
+                              )}
+                            </div>
+                            {log.reason && (
+                              <p className="text-xs text-zinc-300">{log.reason}</p>
                             )}
+                          </div>
+                          <span className="font-mono text-[11px] text-zinc-400">
+                            {formatDateTime(log.created_at)}
                           </span>
                         </div>
-                        <div className="flex items-center justify-between text-[10px] text-zinc-300">
-                          <span className="truncate">
-                            {active.player_name || "Walk-in"}
+                      );
+                    })}
+                  </div>
+                ) : activeTab === "sessions" ? (
+                  <div className="space-y-2.5">
+                    {visibleSessions.length === 0 && (
+                      <p className="py-6 text-center text-xs text-zinc-400">
+                        No sessions match this filter.
+                      </p>
+                    )}
+                    {visibleSessions.map((s) => (
+                      <div
+                        key={s.id}
+                        className="liquid-glass-subtle flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3"
+                      >
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-semibold text-white">
+                              {s.table_label}
+                            </span>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                                s.status === "paid"
+                                  ? "bg-emerald-500/20 text-emerald-200"
+                                  : s.status === "cancelled"
+                                  ? "bg-rose-500/20 text-rose-200"
+                                  : "bg-amber-500/20 text-amber-200"
+                              }`}
+                            >
+                              {s.status}
+                            </span>
+                            {s.payment_method && (
+                              <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-sky-300">
+                                {s.payment_method}
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-0.5 text-[11px] text-zinc-400">
+                            {formatDateTime(s.started_at)} ·{" "}
+                            {s.stopped_at ? (
+                              <>
+                                Duration:{" "}
+                                {formatDuration(
+                                  s.started_at,
+                                  s.stopped_at,
+                                  undefined,
+                                  s.total_paused_sec ?? 0
+                                )}
+                              </>
+                            ) : (
+                              <span className="font-mono font-semibold text-emerald-300">
+                                {s.is_paused ? "Paused " : "Running "}
+                                {formatElapsedHMS(
+                                  s.started_at,
+                                  nowMs ? nowMs + offsetMs : 0,
+                                  null,
+                                  s.total_paused_sec ?? 0
+                                )}
+                              </span>
+                            )}
+                            {s.player_name && (
+                              <span>
+                                {" "}
+                                · {s.player_name}
+                                {s.player_phone ? ` (${s.player_phone})` : ""}
+                              </span>
+                            )}
+                          </p>
+                        </div>
+
+                        <span className="font-mono text-base font-bold text-white tabular-nums">
+                          ₹{Number(s.amount_due ?? 0).toFixed(2)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : activeTab === "contacts" ? (
+                  <div className="space-y-4">
+                    {/* WhatsApp Retention Broadcast Composer */}
+                    <div className="liquid-glass-subtle space-y-3 rounded-2xl border-emerald-400/25 p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-bold uppercase tracking-wider text-emerald-300">
+                            WhatsApp Retention Broadcast
+                          </p>
+                          <p className="text-[11px] text-zinc-400">
+                            Personalize a message with {"{name}"} and {"{club}"} and send in one tap per player ({sentKeys.length}/{contactsWithPhone.length} sent).
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {[
+                          {
+                            label: "Happy Hour Offer",
+                            msg: "Hey {name}! Happy Hours at {club} today — enjoy 20% off table time before 6 PM!",
+                          },
+                          {
+                            label: "Fresh Baize / Maintenance",
+                            msg: "Hi {name}, our championship tables at {club} were just re-felted & levelled! Come break a frame tonight.",
+                          },
+                          {
+                            label: "Weekend Tournament",
+                            msg: "Hey {name}! {club} is hosting a weekend snooker knockout. Reply to book your slot!",
+                          },
+                        ].map((tpl) => (
+                          <button
+                            key={tpl.label}
+                            type="button"
+                            onClick={() => setBroadcastMessage(tpl.msg)}
+                            className="liquid-pill rounded-lg px-2.5 py-1 text-[11px] font-medium text-emerald-200 hover:bg-emerald-500/15"
+                          >
+                            {tpl.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      <textarea
+                        rows={2}
+                        value={broadcastMessage}
+                        onChange={(e) => setBroadcastMessage(e.target.value)}
+                        className="liquid-glass-subtle w-full resize-none rounded-xl px-3.5 py-2 text-xs text-white outline-none focus:border-emerald-400/60"
+                      />
+                    </div>
+
+                    {(data?.contacts.length ?? 0) === 0 && (
+                      <p className="py-6 text-center text-xs text-zinc-400">
+                        No player check-ins recorded in this period yet.
+                      </p>
+                    )}
+
+                    <div className="space-y-2.5">
+                      {data?.contacts.map((c) => {
+                        const digits = toWhatsAppDigits(c.phone);
+                        const personalized = broadcastMessage
+                          .replaceAll("{name}", c.name)
+                          .replaceAll("{club}", data?.clubName || "our club");
+                        const waHref = digits
+                          ? `https://wa.me/${digits}?text=${encodeURIComponent(
+                              personalized
+                            )}`
+                          : null;
+                        const wasSent = sentKeys.includes(c.key);
+
+                        return (
+                          <div
+                            key={c.key}
+                            className="liquid-glass-subtle flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3"
+                          >
+                            <div className="space-y-0.5">
+                              <div className="flex items-center gap-2">
+                                <span className="font-semibold text-white">
+                                  {c.name}
+                                </span>
+                                <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-zinc-300">
+                                  {c.visits} {c.visits === 1 ? "visit" : "visits"}
+                                </span>
+                              </div>
+                              <div className="flex flex-wrap items-center gap-3 text-[11px] text-zinc-400">
+                                {c.phone ? (
+                                  <a
+                                    href={`tel:${c.phone}`}
+                                    className="inline-flex items-center gap-1 font-mono text-sky-300 hover:underline"
+                                  >
+                                    <Phone className="h-3 w-3" />
+                                    {c.phone}
+                                  </a>
+                                ) : (
+                                  <span>No mobile provided</span>
+                                )}
+                                <span>Last visit: {formatDateTime(c.lastVisitAt)}</span>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-2.5">
+                              <span className="font-mono text-sm font-bold text-emerald-300 tabular-nums">
+                                ₹{c.totalSpent.toFixed(2)}
+                              </span>
+                              {waHref && (
+                                <a
+                                  href={waHref}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={() =>
+                                    setSentKeys((prev) =>
+                                      prev.includes(c.key) ? prev : [...prev, c.key]
+                                    )
+                                  }
+                                  className={`liquid-pill inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold transition ${
+                                    wasSent
+                                      ? "border-emerald-400/40 bg-emerald-500/20 text-emerald-200"
+                                      : "text-emerald-300 hover:bg-emerald-500/15"
+                                  }`}
+                                >
+                                  {wasSent ? (
+                                    <>
+                                      <Check className="h-3 w-3" />
+                                      Sent
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Send className="h-3 w-3" />
+                                      WhatsApp
+                                    </>
+                                  )}
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {data?.shifts?.currentShift && (
+                      <div className="liquid-glass-subtle rounded-2xl border-emerald-400/30 p-4 space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-xs font-bold uppercase tracking-wider text-emerald-300">
+                            Current Open Shift Drawer
                           </span>
-                          <span className="font-semibold text-emerald-200 tabular-nums">
-                            Est. ₹{liveEst.toFixed(2)}
+                          <span className="text-[11px] text-zinc-400">
+                            Started {formatDateTime(data.shifts.currentShift.shiftStartedAt)}
                           </span>
+                        </div>
+                        <div className="grid grid-cols-3 gap-3 pt-1">
+                          <div>
+                            <p className="text-[10px] uppercase text-zinc-400">
+                              Expected Cash
+                            </p>
+                            <p className="font-mono text-lg font-bold text-emerald-300 tabular-nums">
+                              ₹{data.shifts.currentShift.expectedCash.toFixed(2)}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[10px] uppercase text-zinc-400">
+                              UPI Settled
+                            </p>
+                            <p className="font-mono text-lg font-bold text-sky-300 tabular-nums">
+                              ₹{data.shifts.currentShift.upiTotal.toFixed(2)}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-[10px] uppercase text-zinc-400">
+                              Cancelled
+                            </p>
+                            <p className="font-mono text-lg font-bold text-rose-300 tabular-nums">
+                              {data.shifts.currentShift.cancelledCount}
+                            </p>
+                          </div>
                         </div>
                       </div>
                     )}
 
-                    <div className="flex items-center justify-between text-[11px] text-zinc-400 tabular-nums">
-                      <span>Cash: ₹{tbl.cashTotal.toFixed(0)}</span>
-                      <span>UPI: ₹{tbl.upiTotal.toFixed(0)}</span>
-                      <span
-                        className={
-                          tbl.cancelledCount > 0
-                            ? "text-rose-300 font-semibold"
-                            : ""
-                        }
-                      >
-                        Cancel: {tbl.cancelledCount}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
-
-        {/* Audit Log / Sessions / Contacts + Broadcast Tabs */}
-        <section className="liquid-glass rounded-3xl p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="liquid-pill inline-flex rounded-2xl p-1">
-              <button
-                onClick={() => setActiveTab("audit")}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
-                  activeTab === "audit"
-                    ? "bg-amber-400/25 text-amber-200"
-                    : "text-zinc-400 hover:text-zinc-200"
-                }`}
-              >
-                <History className="h-3.5 w-3.5" />
-                Audit Trail ({data?.auditLogs.length ?? 0})
-              </button>
-              <button
-                onClick={() => setActiveTab("sessions")}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
-                  activeTab === "sessions"
-                    ? "bg-emerald-500/25 text-emerald-200"
-                    : "text-zinc-400 hover:text-zinc-200"
-                }`}
-              >
-                <ReceiptText className="h-3.5 w-3.5" />
-                Sessions ({data?.sessions.length ?? 0})
-              </button>
-              <button
-                onClick={() => setActiveTab("contacts")}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
-                  activeTab === "contacts"
-                    ? "bg-sky-500/25 text-sky-200"
-                    : "text-zinc-400 hover:text-zinc-200"
-                }`}
-              >
-                <Users className="h-3.5 w-3.5" />
-                Contacts ({data?.contacts.length ?? 0})
-              </button>
-              <button
-                onClick={() => setActiveTab("shifts")}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
-                  activeTab === "shifts"
-                    ? "bg-emerald-500/25 text-emerald-200"
-                    : "text-zinc-400 hover:text-zinc-200"
-                }`}
-              >
-                <ClipboardCheck className="h-3.5 w-3.5" />
-                Shifts ({data?.shifts?.handovers.length ?? 0})
-              </button>
-            </div>
-
-            {activeTab === "contacts" && (data?.contacts.length ?? 0) > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  const escapeCsv = (val: string) => {
-                    const safe = /^[=+\-@\t\r]/.test(val) ? `'${val}` : val;
-                    return `"${safe.replaceAll('"', '""')}"`;
-                  };
-                  const rows = [
-                    ["Name", "Mobile", "Visits", "Total Spent (INR)", "Last Visit"],
-                    ...(data?.contacts ?? []).map((c) => [
-                      c.name,
-                      c.phone ?? "",
-                      String(c.visits),
-                      c.totalSpent.toFixed(2),
-                      new Date(c.lastVisitAt).toISOString(),
-                    ]),
-                  ];
-                  const csv = rows
-                    .map((r) => r.map(escapeCsv).join(","))
-                    .join("\n");
-                  const blob = new Blob([csv], {
-                    type: "text/csv;charset=utf-8;",
-                  });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement("a");
-                  a.href = url;
-                  a.download = `framely-player-contacts-${range}.csv`;
-                  a.click();
-                  URL.revokeObjectURL(url);
-                }}
-                className="liquid-pill inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/20"
-              >
-                <Download className="h-3.5 w-3.5" />
-                Export CSV
-              </button>
-            )}
-
-            {activeTab === "sessions" && (
-              <div className="liquid-pill inline-flex rounded-xl p-1 text-[11px]">
-                {(["all", "paid", "cancelled"] as const).map((f) => (
-                  <button
-                    key={f}
-                    onClick={() => setSessionFilter(f)}
-                    className={`rounded-lg px-2.5 py-1 font-semibold capitalize ${
-                      sessionFilter === f
-                        ? "bg-white/15 text-white"
-                        : "text-zinc-400"
-                    }`}
-                  >
-                    {f}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {activeTab === "audit" ? (
-            <div className="space-y-2.5">
-              {(data?.auditLogs.length ?? 0) === 0 && (
-                <p className="py-6 text-center text-xs text-zinc-400">
-                  No audit events recorded in this period yet.
-                </p>
-              )}
-              {data?.auditLogs.map((log) => {
-                const isCancel = log.action === "session_cancelled";
-                const isPay = log.action.startsWith("session_paid");
-
-                return (
-                  <div
-                    key={log.id}
-                    className={`liquid-glass-subtle flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3 ${
-                      isCancel ? "border-rose-400/35 bg-rose-500/10" : ""
-                    }`}
-                  >
-                    <div className="space-y-0.5">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-                            isCancel
-                              ? "bg-rose-500/25 text-rose-200"
-                              : isPay
-                              ? "bg-emerald-500/20 text-emerald-200"
-                              : "bg-white/10 text-zinc-300"
-                          }`}
-                        >
-                          {log.action.replaceAll("_", " ")}
-                        </span>
-                        {log.table_label && (
-                          <span className="text-xs font-semibold text-white">
-                            {log.table_label}
-                          </span>
-                        )}
-                      </div>
-                      {log.reason && (
-                        <p className="text-xs text-zinc-300">{log.reason}</p>
-                      )}
-                    </div>
-                    <span className="font-mono text-[11px] text-zinc-400">
-                      {formatDateTime(log.created_at)}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          ) : activeTab === "sessions" ? (
-            <div className="space-y-2.5">
-              {visibleSessions.length === 0 && (
-                <p className="py-6 text-center text-xs text-zinc-400">
-                  No sessions match this filter.
-                </p>
-              )}
-              {visibleSessions.map((s) => (
-                <div
-                  key={s.id}
-                  className="liquid-glass-subtle flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3"
-                >
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold text-white">
-                        {s.table_label}
-                      </span>
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
-                          s.status === "paid"
-                            ? "bg-emerald-500/20 text-emerald-200"
-                            : s.status === "cancelled"
-                            ? "bg-rose-500/20 text-rose-200"
-                            : "bg-amber-500/20 text-amber-200"
-                        }`}
-                      >
-                        {s.status}
-                      </span>
-                      {s.payment_method && (
-                        <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-sky-300">
-                          {s.payment_method}
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-0.5 text-[11px] text-zinc-400">
-                      {formatDateTime(s.started_at)} ·{" "}
-                      {s.stopped_at ? (
-                        <>
-                          Duration:{" "}
-                          {formatDuration(
-                            s.started_at,
-                            s.stopped_at,
-                            undefined,
-                            s.total_paused_sec ?? 0
-                          )}
-                        </>
-                      ) : (
-                        <span className="font-mono font-semibold text-emerald-300">
-                          {s.is_paused ? "Paused " : "Running "}
-                          {formatElapsedHMS(
-                            s.started_at,
-                            nowMs ? nowMs + offsetMs : 0,
-                            null,
-                            s.total_paused_sec ?? 0
-                          )}
-                        </span>
-                      )}
-                      {s.player_name && (
-                        <span>
-                          {" "}
-                          · {s.player_name}
-                          {s.player_phone ? ` (${s.player_phone})` : ""}
-                        </span>
-                      )}
-                    </p>
-                  </div>
-
-                  <span className="font-mono text-base font-bold text-white tabular-nums">
-                    ₹{Number(s.amount_due ?? 0).toFixed(2)}
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : activeTab === "contacts" ? (
-            <div className="space-y-4">
-              {/* WhatsApp Retention Broadcast Composer */}
-              <div className="liquid-glass-subtle space-y-3 rounded-2xl border-emerald-400/25 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-wider text-emerald-300">
-                      WhatsApp Retention Broadcast
-                    </p>
-                    <p className="text-[11px] text-zinc-400">
-                      Personalize a message with {"{name}"} and {"{club}"} and send in one tap per player ({sentKeys.length}/{contactsWithPhone.length} sent).
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap gap-1.5">
-                  {[
-                    {
-                      label: "Happy Hour Offer",
-                      msg: "Hey {name}! Happy Hours at {club} today — enjoy 20% off table time before 6 PM!",
-                    },
-                    {
-                      label: "Fresh Baize / Maintenance",
-                      msg: "Hi {name}, our championship tables at {club} were just re-felted & levelled! Come break a frame tonight.",
-                    },
-                    {
-                      label: "Weekend Tournament",
-                      msg: "Hey {name}! {club} is hosting a weekend snooker knockout. Reply to book your slot!",
-                    },
-                  ].map((tpl) => (
-                    <button
-                      key={tpl.label}
-                      type="button"
-                      onClick={() => setBroadcastMessage(tpl.msg)}
-                      className="liquid-pill rounded-lg px-2.5 py-1 text-[11px] font-medium text-emerald-200 hover:bg-emerald-500/15"
-                    >
-                      {tpl.label}
-                    </button>
-                  ))}
-                </div>
-
-                <textarea
-                  rows={2}
-                  value={broadcastMessage}
-                  onChange={(e) => setBroadcastMessage(e.target.value)}
-                  className="liquid-glass-subtle w-full resize-none rounded-xl px-3.5 py-2 text-xs text-white outline-none focus:border-emerald-400/60"
-                />
-              </div>
-
-              {(data?.contacts.length ?? 0) === 0 && (
-                <p className="py-6 text-center text-xs text-zinc-400">
-                  No player check-ins recorded in this period yet.
-                </p>
-              )}
-
-              <div className="space-y-2.5">
-                {data?.contacts.map((c) => {
-                  const digits = toWhatsAppDigits(c.phone);
-                  const personalized = broadcastMessage
-                    .replaceAll("{name}", c.name)
-                    .replaceAll("{club}", data?.clubName || "our club");
-                  const waHref = digits
-                    ? `https://wa.me/${digits}?text=${encodeURIComponent(
-                        personalized
-                      )}`
-                    : null;
-                  const wasSent = sentKeys.includes(c.key);
-
-                  return (
-                    <div
-                      key={c.key}
-                      className="liquid-glass-subtle flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3"
-                    >
-                      <div className="space-y-0.5">
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold text-white">
-                            {c.name}
-                          </span>
-                          <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-zinc-300">
-                            {c.visits} {c.visits === 1 ? "visit" : "visits"}
-                          </span>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-3 text-[11px] text-zinc-400">
-                          {c.phone ? (
-                            <a
-                              href={`tel:${c.phone}`}
-                              className="inline-flex items-center gap-1 font-mono text-sky-300 hover:underline"
-                            >
-                              <Phone className="h-3 w-3" />
-                              {c.phone}
-                            </a>
-                          ) : (
-                            <span>No mobile provided</span>
-                          )}
-                          <span>Last visit: {formatDateTime(c.lastVisitAt)}</span>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2.5">
-                        <span className="font-mono text-sm font-bold text-emerald-300 tabular-nums">
-                          ₹{c.totalSpent.toFixed(2)}
-                        </span>
-                        {waHref && (
-                          <a
-                            href={waHref}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={() =>
-                              setSentKeys((prev) =>
-                                prev.includes(c.key) ? prev : [...prev, c.key]
-                              )
-                            }
-                            className={`liquid-pill inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-[11px] font-semibold transition ${
-                              wasSent
-                                ? "border-emerald-400/40 bg-emerald-500/20 text-emerald-200"
-                                : "text-emerald-300 hover:bg-emerald-500/15"
-                            }`}
-                          >
-                            {wasSent ? (
-                              <>
-                                <Check className="h-3 w-3" />
-                                Sent
-                              </>
-                            ) : (
-                              <>
-                                <Send className="h-3 w-3" />
-                                WhatsApp
-                              </>
-                            )}
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {data?.shifts?.currentShift && (
-                <div className="liquid-glass-subtle rounded-2xl border-emerald-400/30 p-4 space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-bold uppercase tracking-wider text-emerald-300">
-                      Current Open Shift Drawer
-                    </span>
-                    <span className="text-[11px] text-zinc-400">
-                      Started {formatDateTime(data.shifts.currentShift.shiftStartedAt)}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-3 gap-3 pt-1">
-                    <div>
-                      <p className="text-[10px] uppercase text-zinc-400">
-                        Expected Cash
+                    {(data?.shifts?.handovers.length ?? 0) === 0 ? (
+                      <p className="py-6 text-center text-xs text-zinc-400">
+                        No shift handovers submitted yet. Staff can submit one from the Staff Console.
                       </p>
-                      <p className="font-mono text-lg font-bold text-emerald-300 tabular-nums">
-                        ₹{data.shifts.currentShift.expectedCash.toFixed(2)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] uppercase text-zinc-400">
-                        UPI Settled
-                      </p>
-                      <p className="font-mono text-lg font-bold text-sky-300 tabular-nums">
-                        ₹{data.shifts.currentShift.upiTotal.toFixed(2)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] uppercase text-zinc-400">
-                        Cancelled
-                      </p>
-                      <p className="font-mono text-lg font-bold text-rose-300 tabular-nums">
-                        {data.shifts.currentShift.cancelledCount}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {(data?.shifts?.handovers.length ?? 0) === 0 ? (
-                <p className="py-6 text-center text-xs text-zinc-400">
-                  No shift handovers submitted yet. Staff can submit one from the Staff Console.
-                </p>
-              ) : (
-                <div className="space-y-2.5">
-                  {data?.shifts?.handovers.map((h) => {
-                    const isSkipped =
-                      h.variance == null || h.countedCash == null;
-                    const varianceVal = h.variance ?? 0;
-                    const isMatch = !isSkipped && Math.abs(varianceVal) < 1;
-                    return (
-                      <div
-                        key={h.id}
-                        className={`liquid-glass-subtle rounded-2xl p-4 space-y-2 ${
-                          !isSkipped && !isMatch
-                            ? "border-rose-400/35 bg-rose-500/10"
-                            : ""
-                        }`}
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span className="font-semibold text-white">
-                              {h.staffName}
-                            </span>
-                            <span
-                              className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
-                                isSkipped
-                                  ? "bg-zinc-500/25 text-zinc-200"
-                                  : isMatch
-                                  ? "bg-emerald-500/20 text-emerald-200"
-                                  : varianceVal < 0
-                                  ? "bg-rose-500/25 text-rose-200"
-                                  : "bg-amber-500/20 text-amber-200"
+                    ) : (
+                      <div className="space-y-2.5">
+                        {data?.shifts?.handovers.map((h) => {
+                          const isSkipped =
+                            h.variance == null || h.countedCash == null;
+                          const varianceVal = h.variance ?? 0;
+                          const isMatch = !isSkipped && Math.abs(varianceVal) < 1;
+                          return (
+                            <div
+                              key={h.id}
+                              className={`liquid-glass-subtle rounded-2xl p-4 space-y-2 ${
+                                !isSkipped && !isMatch
+                                  ? "border-rose-400/35 bg-rose-500/10"
+                                  : ""
                               }`}
                             >
-                              {isSkipped
-                                ? "Drawer Count Skipped"
-                                : isMatch
-                                ? "Cash Matched"
-                                : varianceVal < 0
-                                ? `Shortage -₹${Math.abs(varianceVal).toFixed(2)}`
-                                : `Excess +₹${varianceVal.toFixed(2)}`}
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex items-center gap-2">
+                                  <span className="font-semibold text-white">
+                                    {h.staffName}
+                                  </span>
+                                  <span
+                                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                                      isSkipped
+                                        ? "bg-zinc-500/25 text-zinc-200"
+                                        : isMatch
+                                        ? "bg-emerald-500/20 text-emerald-200"
+                                        : varianceVal < 0
+                                        ? "bg-rose-500/25 text-rose-200"
+                                        : "bg-amber-500/20 text-amber-200"
+                                    }`}
+                                  >
+                                    {isSkipped
+                                      ? "Drawer Count Skipped"
+                                      : isMatch
+                                      ? "Cash Matched"
+                                      : varianceVal < 0
+                                      ? `Shortage -₹${Math.abs(varianceVal).toFixed(2)}`
+                                      : `Excess +₹${varianceVal.toFixed(2)}`}
+                                  </span>
+                                </div>
+                                <span className="font-mono text-[11px] text-zinc-400">
+                                  {formatDateTime(h.shiftStartedAt)} →{" "}
+                                  {formatDateTime(h.shiftEndedAt)}
+                                </span>
+                              </div>
+
+                              <div className="flex flex-wrap gap-4 text-xs text-zinc-300 tabular-nums">
+                                <span>Expected Cash: ₹{h.expectedCash.toFixed(2)}</span>
+                                {h.countedCash == null ? (
+                                  <span className="text-zinc-400">
+                                    Counted: Skipped
+                                  </span>
+                                ) : (
+                                  <span className="font-semibold text-white">
+                                    Counted: ₹{h.countedCash.toFixed(2)}
+                                  </span>
+                                )}
+                                <span className="text-sky-300">
+                                  UPI: ₹{h.upiTotal.toFixed(2)}
+                                </span>
+                                <span className="text-zinc-400">
+                                  Cancelled: {h.cancelledCount}
+                                </span>
+                              </div>
+
+                              {h.notes && (
+                                <p className="text-xs italic text-zinc-300">
+                                  Note: {h.notes}
+                                </p>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </section>
+            </div>
+          </div>
+        )}
+
+        {/* Modal Window 2: Tables, Revenue Breakdown & Complete Player Details */}
+        {tablesModalOpen && (
+          <div
+            className="animate-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-2 backdrop-blur-md sm:items-center sm:p-4"
+            onClick={() => setTablesModalOpen(false)}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="animate-sheet-up luxury-vault max-h-[90vh] w-full max-w-4xl space-y-5 overflow-y-auto rounded-[2rem] border-emerald-400/35 p-5 sm:p-7"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-emerald-300">
+                    {data?.clubName || "Club"} · Floor & Players
+                  </p>
+                  <h2 className="font-luxury text-2xl font-semibold text-white">
+                    Tables, Revenue Breakdown & Players
+                  </h2>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={openCreateModal}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300/40 bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/30"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add Table
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTablesModalOpen(false)}
+                    className="liquid-pill rounded-full p-2 text-zinc-300 hover:text-white"
+                    aria-label="Close Tables window"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+
+              {selectedTableFilter && (
+                <div className="flex items-center justify-between rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3.5 py-2 text-xs text-emerald-200">
+                  <span>Showing focused table view</span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTableFilter(null)}
+                    className="font-semibold underline hover:text-white"
+                  >
+                    Show All Tables
+                  </button>
+                </div>
+              )}
+
+              {(data?.tableBreakdown.length ?? 0) === 0 ? (
+                <p className="py-8 text-center text-xs text-zinc-400">
+                  No tables yet. Click Add Table above to create one.
+                </p>
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {data?.tableBreakdown
+                    .filter(
+                      (tbl) =>
+                        !selectedTableFilter || tbl.tableId === selectedTableFilter
+                    )
+                    .map((tbl, idx) => {
+                      const active = tbl.activeSession;
+                      const syncedNow = nowMs ? nowMs + offsetMs : 0;
+                      const endMs = active
+                        ? active.stopped_at
+                          ? new Date(active.stopped_at).getTime()
+                          : syncedNow
+                        : 0;
+                      const rawElapsedSec =
+                        active && endMs > 0
+                          ? Math.max(
+                              0,
+                              Math.floor(
+                                (endMs -
+                                  new Date(active.started_at).getTime()) /
+                                  1000
+                              )
+                            )
+                          : 0;
+                      const activeElapsedSec = Math.max(
+                        0,
+                        rawElapsedSec - (active?.total_paused_sec ?? 0)
+                      );
+                      const liveEst = active
+                        ? active.amount_due != null
+                          ? Number(active.amount_due)
+                          : calculateHourlyBill(
+                              activeElapsedSec,
+                              Number(tbl.rate_per_min),
+                              {
+                                rules: tbl.pricing,
+                                playerCount: active.player_count ?? 2,
+                                startedAt: active.started_at,
+                              }
+                            ).amountDue
+                        : 0;
+
+                      const tableSessions = (data?.sessions ?? [])
+                        .filter((s) => s.table_id === tbl.tableId)
+                        .slice(0, 5);
+
+                      return (
+                        <article
+                          key={tbl.tableId}
+                          style={{ animationDelay: `${idx * 45}ms` }}
+                          className={`animate-card-stagger liquid-glass-subtle rounded-2xl p-4 space-y-3 ${
+                            active?.is_paused
+                              ? "border-sky-400/40 bg-sky-500/[0.06]"
+                              : active
+                              ? "border-emerald-400/35 bg-emerald-500/[0.06]"
+                              : ""
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <h3 className="truncate text-base font-bold text-white">
+                                {tbl.label}
+                              </h3>
+                              <p className="text-[11px] text-zinc-400">
+                                ₹{Number(tbl.rate_per_min).toFixed(0)}/hr
+                                {tbl.pricing?.minMinutes
+                                  ? ` · Min ${tbl.pricing.minMinutes}m`
+                                  : ""}
+                                {tbl.pricing?.peakRate
+                                  ? ` · Peak ₹${tbl.pricing.peakRate}/hr`
+                                  : ""}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <div className="text-right">
+                                <span className="block font-mono text-base font-bold text-emerald-300 tabular-nums">
+                                  ₹{tbl.totalRevenue.toFixed(2)}
+                                </span>
+                                <span className="text-[10px] text-zinc-400">
+                                  {tbl.paidCount} paid · {tbl.cancelledCount} cancel
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => openEditModal(tbl)}
+                                title="Edit or Remove Table"
+                                className="liquid-pill rounded-lg p-1.5 text-zinc-300 transition hover:bg-white/10 hover:text-white"
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-between rounded-xl border border-white/10 bg-black/25 px-3 py-2 text-[11px] tabular-nums">
+                            <span className="text-emerald-300">
+                              Cash: ₹{tbl.cashTotal.toFixed(2)}
+                            </span>
+                            <span className="text-sky-300">
+                              UPI: ₹{tbl.upiTotal.toFixed(2)}
                             </span>
                           </div>
-                          <span className="font-mono text-[11px] text-zinc-400">
-                            {formatDateTime(h.shiftStartedAt)} →{" "}
-                            {formatDateTime(h.shiftEndedAt)}
-                          </span>
-                        </div>
 
-                        <div className="flex flex-wrap gap-4 text-xs text-zinc-300 tabular-nums">
-                          <span>Expected Cash: ₹{h.expectedCash.toFixed(2)}</span>
-                          {h.countedCash == null ? (
-                            <span className="text-zinc-400">
-                              Counted: Skipped
-                            </span>
+                          {active ? (
+                            <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-3 text-xs space-y-1.5">
+                              <div className="flex items-center justify-between">
+                                <span
+                                  className={`inline-flex items-center gap-1.5 font-semibold ${
+                                    active.is_paused
+                                      ? "text-sky-300"
+                                      : "text-emerald-300"
+                                  }`}
+                                >
+                                  <span className="relative flex h-2 w-2">
+                                    {!active.is_paused && (
+                                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                                    )}
+                                    <span
+                                      className={`relative inline-flex h-2 w-2 rounded-full ${
+                                        active.is_paused
+                                          ? "bg-sky-400"
+                                          : "bg-emerald-400"
+                                      }`}
+                                    />
+                                  </span>
+                                  {active.is_paused
+                                    ? `Paused (${active.pause_reason || "Break"})`
+                                    : active.stopped_at
+                                    ? "Stopped · Awaiting Payment"
+                                    : active.status === "stop_requested"
+                                    ? "Stop Requested"
+                                    : "Live Frame in Play"}
+                                </span>
+                                <span className="inline-flex items-center gap-1 font-mono font-bold text-white tabular-nums">
+                                  <Clock className="h-3 w-3 text-emerald-400" />
+                                  {formatElapsedHMS(
+                                    active.started_at,
+                                    syncedNow,
+                                    active.stopped_at,
+                                    active.total_paused_sec ?? 0
+                                  )}
+                                </span>
+                              </div>
+                              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-200">
+                                <span>
+                                  Player:{" "}
+                                  <strong>{active.player_name || "Walk-in"}</strong>
+                                  {active.player_count
+                                    ? ` (${active.player_count}P)`
+                                    : ""}
+                                  {active.player_phone ? (
+                                    <>
+                                      {" · "}
+                                      <a
+                                        href={`tel:${active.player_phone}`}
+                                        className="font-mono text-sky-300 underline"
+                                      >
+                                        {active.player_phone}
+                                      </a>
+                                    </>
+                                  ) : (
+                                    " · No mobile"
+                                  )}
+                                </span>
+                                <span className="font-mono font-bold text-emerald-200 tabular-nums">
+                                  Est. ₹{liveEst.toFixed(2)}
+                                </span>
+                              </div>
+                              <p className="text-[10px] text-zinc-400">
+                                Started {formatDateTime(active.started_at)}
+                              </p>
+                            </div>
                           ) : (
-                            <span className="font-semibold text-white">
-                              Counted: ₹{h.countedCash.toFixed(2)}
-                            </span>
+                            <p className="rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-[11px] text-zinc-400">
+                              Table currently idle & ready for next frame.
+                            </p>
                           )}
-                          <span className="text-sky-300">
-                            UPI: ₹{h.upiTotal.toFixed(2)}
-                          </span>
-                          <span className="text-zinc-400">
-                            Cancelled: {h.cancelledCount}
-                          </span>
-                        </div>
 
-                        {h.notes && (
-                          <p className="text-xs italic text-zinc-300">
-                            Note: {h.notes}
-                          </p>
-                        )}
-                      </div>
-                    );
-                  })}
+                          {tableSessions.length > 0 && (
+                            <div className="space-y-1.5 border-t border-white/10 pt-2.5">
+                              <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                                Player Activity ({tableSessions.length} recent)
+                              </p>
+                              <div className="space-y-1">
+                                {tableSessions.map((s) => (
+                                  <div
+                                    key={s.id}
+                                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-black/25 px-2.5 py-1.5 text-[11px]"
+                                  >
+                                    <div className="min-w-0 truncate text-zinc-200">
+                                      <span className="font-semibold text-white">
+                                        {s.player_name || "Walk-in"}
+                                      </span>
+                                      {s.player_phone && (
+                                        <span className="ml-1.5 font-mono text-[10px] text-sky-300">
+                                          {s.player_phone}
+                                        </span>
+                                      )}
+                                      <span className="ml-1.5 text-[10px] text-zinc-400">
+                                        ·{" "}
+                                        {s.stopped_at
+                                          ? formatDuration(
+                                              s.started_at,
+                                              s.stopped_at,
+                                              undefined,
+                                              s.total_paused_sec ?? 0
+                                            )
+                                          : "Open"}
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center gap-1.5 tabular-nums">
+                                      <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-bold uppercase text-zinc-300">
+                                        {s.payment_method || s.status}
+                                      </span>
+                                      <span className="font-mono font-semibold text-emerald-300">
+                                        ₹{Number(s.amount_due ?? 0).toFixed(0)}
+                                      </span>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </article>
+                      );
+                    })}
                 </div>
               )}
             </div>
-          )}
-        </section>
+          </div>
+        )}
       </div>
 
       {/* Owner-Only Add / Edit / Remove Table Modal */}
       {tableModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
           <form
             onSubmit={handleSaveTable}
             className="liquid-glass w-full max-w-sm space-y-4 rounded-[2rem] p-6 animate-fade-up"

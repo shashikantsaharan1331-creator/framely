@@ -121,12 +121,6 @@ type SignupResult = {
   };
 };
 
-type PublicClubChoice = {
-  id: string;
-  name: string;
-  slug: string;
-};
-
 function slugPreview(name: string): string {
   return (
     name
@@ -141,10 +135,9 @@ export function HomeShowcase() {
   const router = useRouter();
   const [authTab, setAuthTab] = useState<"signup" | "owner-login" | "staff-login">("signup");
 
-  // Platform settings & clubs
+  // Platform settings
   const [allowPublicSignup, setAllowPublicSignup] = useState(true);
   const [requiresInviteCode, setRequiresInviteCode] = useState(false);
-  const [clubs, setClubs] = useState<PublicClubChoice[]>([]);
 
   // Signup state
   const [clubName, setClubName] = useState("");
@@ -167,23 +160,20 @@ export function HomeShowcase() {
   const [loginBusy, setLoginBusy] = useState(false);
   const [loginError, setLoginError] = useState("");
 
-  // Staff login state
+  // Staff login state (empty until staff enters club name)
   const [staffClubSlug, setStaffClubSlug] = useState("");
   const [staffPin, setStaffPin] = useState("");
+  const [staffLocked, setStaffLocked] = useState(false);
   const [staffBusy, setStaffBusy] = useState(false);
   const [staffError, setStaffError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
     void fetchJson<{
-      clubs?: PublicClubChoice[];
       allowPublicSignup?: boolean;
       requiresInviteCode?: boolean;
     }>("/api/auth/login", { cache: "no-store" }).then(({ ok, data }) => {
       if (cancelled || !ok) return;
-      const list = data.clubs ?? [];
-      setClubs(list);
-      if (list[0]) setStaffClubSlug(list[0].slug);
       if (typeof data.allowPublicSignup === "boolean") {
         setAllowPublicSignup(data.allowPublicSignup);
       }
@@ -268,31 +258,45 @@ export function HomeShowcase() {
 
   async function handleStaffLoginSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const cleanedClub = staffClubSlug.trim();
     const cleaned = staffPin.replace(/\D/g, "").slice(0, 4);
-    if (!staffClubSlug || cleaned.length !== 4) {
-      setStaffError("Select your club and enter a 4-digit Staff PIN.");
+    if (!cleanedClub) {
+      setStaffError("Enter your club name first.");
+      return;
+    }
+    if (cleaned.length !== 4) {
+      setStaffError(
+        staffLocked
+          ? "Enter the 4-digit Owner PIN to unlock the Staff Vault."
+          : "Enter your 4-digit Staff PIN."
+      );
       return;
     }
     setStaffBusy(true);
     setStaffError("");
     try {
-      const { ok, data } = await fetchJson<{
+      const { ok, status, data } = await fetchJson<{
         club?: { slug: string };
         route?: string;
+        staffLocked?: boolean;
       }>("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           mode: "staff",
-          clubKey: staffClubSlug,
+          clubKey: cleanedClub,
           pin: cleaned,
         }),
       });
       if (!ok || !data.club) {
         setStaffPin("");
-        setStaffError(data.error || "Wrong Staff PIN");
+        if (status === 423 || data.staffLocked) {
+          setStaffLocked(true);
+        }
+        setStaffError(data.error || "Wrong PIN");
         return;
       }
+      setStaffLocked(false);
       sessionStorage.setItem(`framely_staff_pin_${data.club.slug}`, cleaned);
       router.push(data.route || `/c/${data.club.slug}/staff`);
     } catch (err: unknown) {
@@ -797,42 +801,57 @@ export function HomeShowcase() {
                       className="space-y-3.5 text-xs animate-fade-up"
                     >
                       <label className="block space-y-1">
-                        <span className="text-zinc-300">Select Club</span>
-                        <select
-                          value={staffClubSlug}
-                          onChange={(e) => setStaffClubSlug(e.target.value)}
-                          required
-                          className="liquid-glass-subtle w-full rounded-xl bg-zinc-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-400/60"
-                        >
-                          {clubs.length === 0 ? (
-                            <option value="">Loading clubs…</option>
-                          ) : (
-                            clubs.map((c) => (
-                              <option key={c.id} value={c.slug}>
-                                {c.name} ({c.slug})
-                              </option>
-                            ))
-                          )}
-                        </select>
-                      </label>
-                      <label className="block space-y-1">
-                        <span className="text-zinc-300">4-Digit Staff PIN</span>
+                        <span className="text-zinc-300">Club Name or Code</span>
                         <input
-                          type="password"
-                          inputMode="numeric"
-                          pattern="\d{4}"
-                          maxLength={4}
+                          type="text"
                           required
-                          value={staffPin}
-                          onChange={(e) =>
-                            setStaffPin(
-                              e.target.value.replace(/\D/g, "").slice(0, 4)
-                            )
-                          }
-                          placeholder="••••"
-                          className="liquid-glass-subtle w-full min-w-0 box-border rounded-xl px-4 py-3 text-center font-mono text-xl tracking-[0.5em] text-white outline-none focus:border-emerald-400/60"
+                          value={staffClubSlug}
+                          onChange={(e) => {
+                            setStaffClubSlug(e.target.value);
+                            setStaffLocked(false);
+                            setStaffError("");
+                          }}
+                          placeholder="Enter club name (e.g. The Snookey Cafe)"
+                          className="liquid-glass-subtle w-full min-w-0 box-border rounded-xl px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-400/60"
                         />
                       </label>
+                      {staffClubSlug.trim().length > 0 && (
+                        <div className="space-y-3 animate-fade-up">
+                          {staffLocked && (
+                            <div className="rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-2 text-[11px] text-amber-100">
+                              Staff PIN locked after 10 wrong attempts. Enter the{" "}
+                              <strong className="text-white">4-digit Owner PIN</strong>{" "}
+                              below to reopen the Staff Vault.
+                            </div>
+                          )}
+                          <label className="block space-y-1">
+                            <span className="text-zinc-300">
+                              {staffLocked
+                                ? "4-Digit Owner PIN (Unlock Override)"
+                                : "4-Digit Staff PIN (max 10 attempts)"}
+                            </span>
+                            <input
+                              type="password"
+                              inputMode="numeric"
+                              pattern="\d{4}"
+                              maxLength={4}
+                              required
+                              value={staffPin}
+                              onChange={(e) =>
+                                setStaffPin(
+                                  e.target.value.replace(/\D/g, "").slice(0, 4)
+                                )
+                              }
+                              placeholder="••••"
+                              className={`liquid-glass-subtle w-full min-w-0 box-border rounded-xl px-4 py-3 text-center font-mono text-xl tracking-[0.5em] text-white outline-none ${
+                                staffLocked
+                                  ? "border-amber-400/50 focus:border-amber-400"
+                                  : "focus:border-emerald-400/60"
+                              }`}
+                            />
+                          </label>
+                        </div>
+                      )}
                       {staffError && (
                         <p className="rounded-xl border border-rose-400/30 bg-rose-500/15 px-3 py-2 text-xs text-rose-200">
                           {staffError}
@@ -840,15 +859,21 @@ export function HomeShowcase() {
                       )}
                       <button
                         type="submit"
-                        disabled={staffBusy}
-                        className="glass-shimmer flex w-full items-center justify-center gap-2 rounded-2xl border border-emerald-300/40 bg-gradient-to-r from-emerald-500 to-teal-400 py-3.5 text-sm font-bold text-emerald-950 disabled:opacity-50"
+                        disabled={staffBusy || !staffClubSlug.trim()}
+                        className={`glass-shimmer flex w-full items-center justify-center gap-2 rounded-2xl border py-3.5 text-sm font-bold disabled:opacity-50 ${
+                          staffLocked
+                            ? "border-amber-300/50 bg-gradient-to-r from-amber-400 to-orange-400 text-zinc-950"
+                            : "border-emerald-300/40 bg-gradient-to-r from-emerald-500 to-teal-400 text-emerald-950"
+                        }`}
                       >
                         {staffBusy ? (
                           <Loader2 className="h-4 w-4 animate-spin" />
                         ) : (
                           <KeyRound className="h-4 w-4" />
                         )}
-                        Open Staff Console
+                        {staffLocked
+                          ? "Unlock Staff Vault with Owner PIN"
+                          : "Open Staff Console"}
                       </button>
                     </form>
                   )}

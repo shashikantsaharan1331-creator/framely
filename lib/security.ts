@@ -5,6 +5,7 @@ import { logAuditEvent } from "@/lib/audit";
 
 const FAILURE_WINDOW_MS = 10 * 60 * 1000;
 const MAX_FAILURES = 5;
+export const MAX_STAFF_PIN_FAILURES = 10;
 
 const memoryFailures = new Map<string, number[]>();
 
@@ -175,6 +176,67 @@ export async function recordAuthFailure(scopeKey: string): Promise<void> {
 
 export function clearMemoryAuthFailures(scopeKey: string): void {
   memoryFailures.delete(scopeKey);
+}
+
+export async function getStaffLockState(clubKey: string): Promise<{
+  locked: boolean;
+  failedCount: number;
+  remainingAttempts: number;
+}> {
+  const scopeKey = `stafflock:${clubKey}`;
+  const { data: logs } = await supabaseAdmin
+    .from("audit_logs")
+    .select("action, reason, created_at")
+    .in("action", ["auth_failed_attempt", "auth_staff_unlocked"])
+    .order("created_at", { ascending: false })
+    .limit(120);
+
+  let failedCount = 0;
+  for (const log of logs ?? []) {
+    if (!log.reason) continue;
+    try {
+      const parsed = JSON.parse(log.reason) as { scopeKey?: string };
+      if (parsed.scopeKey !== scopeKey) continue;
+      if (log.action === "auth_staff_unlocked") {
+        break;
+      }
+      if (log.action === "auth_failed_attempt") {
+        failedCount += 1;
+      }
+    } catch {
+      // ignore malformed log
+    }
+  }
+
+  const remainingAttempts = Math.max(0, MAX_STAFF_PIN_FAILURES - failedCount);
+  return {
+    locked: failedCount >= MAX_STAFF_PIN_FAILURES,
+    failedCount,
+    remainingAttempts,
+  };
+}
+
+export async function recordStaffPinFailure(clubKey: string): Promise<{
+  locked: boolean;
+  failedCount: number;
+  remainingAttempts: number;
+}> {
+  const scopeKey = `stafflock:${clubKey}`;
+  await logAuditEvent({
+    sessionId: null,
+    action: "auth_failed_attempt",
+    reason: JSON.stringify({ scopeKey, ts: Date.now() }),
+  });
+  return getStaffLockState(clubKey);
+}
+
+export async function unlockStaffWithOwnerPin(clubKey: string): Promise<void> {
+  const scopeKey = `stafflock:${clubKey}`;
+  await logAuditEvent({
+    sessionId: null,
+    action: "auth_staff_unlocked",
+    reason: JSON.stringify({ scopeKey, clubId: clubKey, ts: Date.now() }),
+  });
 }
 
 export function getExpectedSuperAdminKey(): string | null {

@@ -5,7 +5,10 @@ import {
   checkAuthRateLimit,
   clearMemoryAuthFailures,
   getClientIp,
+  getStaffLockState,
   recordAuthFailure,
+  recordStaffPinFailure,
+  unlockStaffWithOwnerPin,
   verifyOwnerSessionToken,
 } from "@/lib/security";
 
@@ -47,6 +50,132 @@ export function verifyOwnerPin(req: NextRequest): boolean {
   return Boolean(pin && pin === expectedPin);
 }
 
+export async function verifyClubStaffPinWithLockout({
+  clubId,
+  inputPin,
+  workerPinHash,
+  ownerPinHash,
+  clientIp,
+}: {
+  clubId: string;
+  inputPin: string;
+  workerPinHash?: string | null;
+  ownerPinHash?: string | null;
+  clientIp: string;
+}): Promise<{
+  ok: boolean;
+  role: "owner" | "staff" | null;
+  clubId: string;
+  locked?: boolean;
+  staffLocked?: boolean;
+  remainingAttempts?: number;
+  retryAfterSec?: number;
+  unlockedByOwner?: boolean;
+  error?: string;
+}> {
+  const staffFallback = process.env.STAFF_PIN ?? "2728";
+  const ownerFallback = process.env.OWNER_PIN ?? "9090";
+  const ownerScopeKey = `pin:${clubId}:owner-override:${clientIp}`;
+
+  const [staffLock, ownerRate] = await Promise.all([
+    getStaffLockState(clubId),
+    checkAuthRateLimit(ownerScopeKey),
+  ]);
+
+  const ownerMatch =
+    Boolean(inputPin) && matchStoredPin(inputPin, ownerPinHash, ownerFallback);
+
+  if (ownerMatch) {
+    if (!ownerRate.allowed) {
+      return {
+        ok: false,
+        role: null,
+        clubId,
+        locked: true,
+        staffLocked: staffLock.locked,
+        retryAfterSec: ownerRate.retryAfterSec,
+        error: `Too many wrong Owner PIN attempts. Try again in ${Math.ceil(
+          ownerRate.retryAfterSec / 60
+        )} min.`,
+      };
+    }
+    clearMemoryAuthFailures(ownerScopeKey);
+    const wasLocked = staffLock.locked;
+    if (staffLock.failedCount > 0) {
+      await unlockStaffWithOwnerPin(clubId);
+    }
+    return {
+      ok: true,
+      role: "owner",
+      clubId,
+      unlockedByOwner: wasLocked,
+    };
+  }
+
+  if (staffLock.locked) {
+    if (!ownerRate.allowed) {
+      return {
+        ok: false,
+        role: null,
+        clubId,
+        locked: true,
+        staffLocked: true,
+        remainingAttempts: 0,
+        retryAfterSec: ownerRate.retryAfterSec,
+        error: `Staff Vault is locked & Owner PIN attempts paused. Wait ${Math.ceil(
+          ownerRate.retryAfterSec / 60
+        )} min.`,
+      };
+    }
+    await recordAuthFailure(ownerScopeKey);
+    return {
+      ok: false,
+      role: null,
+      clubId,
+      locked: true,
+      staffLocked: true,
+      remainingAttempts: 0,
+      error:
+        "Staff Vault locked after 10 wrong PIN attempts. Enter the 4-digit Owner PIN to unlock.",
+    };
+  }
+
+  const staffMatch =
+    Boolean(inputPin) && matchStoredPin(inputPin, workerPinHash, staffFallback);
+
+  if (staffMatch) {
+    return {
+      ok: true,
+      role: "staff",
+      clubId,
+      unlockedByOwner: false,
+    };
+  }
+
+  const updated = await recordStaffPinFailure(clubId);
+  if (updated.locked) {
+    return {
+      ok: false,
+      role: null,
+      clubId,
+      locked: true,
+      staffLocked: true,
+      remainingAttempts: 0,
+      error:
+        "Staff Vault locked after 10 wrong PIN attempts. Enter the 4-digit Owner PIN to unlock.",
+    };
+  }
+
+  return {
+    ok: false,
+    role: null,
+    clubId,
+    staffLocked: false,
+    remainingAttempts: updated.remainingAttempts,
+    error: `Wrong PIN. ${updated.remainingAttempts} of 10 attempts remaining.`,
+  };
+}
+
 export async function verifyClubStaffOrOwnerPin(
   req: NextRequest,
   clubId?: string | null,
@@ -56,7 +185,10 @@ export async function verifyClubStaffOrOwnerPin(
   role: "owner" | "staff" | null;
   clubId: string | null;
   locked?: boolean;
+  staffLocked?: boolean;
+  remainingAttempts?: number;
   retryAfterSec?: number;
+  unlockedByOwner?: boolean;
   error?: string;
 }> {
   const staffPin =
@@ -85,6 +217,30 @@ export async function verifyClubStaffOrOwnerPin(
   }
 
   const clientIp = getClientIp(req);
+  const staffFallback = process.env.STAFF_PIN ?? "2728";
+  const ownerFallback = process.env.OWNER_PIN ?? "9090";
+
+  if (!requireOwner && resolvedClubId) {
+    if (!staffPin) {
+      return { ok: false, role: null, clubId: resolvedClubId };
+    }
+    const { data: club } = await supabaseAdmin
+      .from("clubs")
+      .select("id, worker_pin_hash, owner_pin_hash")
+      .eq("id", resolvedClubId)
+      .maybeSingle();
+
+    if (club) {
+      return verifyClubStaffPinWithLockout({
+        clubId: club.id,
+        inputPin: staffPin,
+        workerPinHash: club.worker_pin_hash,
+        ownerPinHash: club.owner_pin_hash,
+        clientIp,
+      });
+    }
+  }
+
   const scopeKey = `pin:${resolvedClubId || "default"}:${
     requireOwner ? "owner" : "staff"
   }:${clientIp}`;
@@ -107,9 +263,6 @@ export async function verifyClubStaffOrOwnerPin(
     return { ok: false, role: null, clubId: resolvedClubId };
   }
 
-  const staffFallback = process.env.STAFF_PIN ?? "2728";
-  const ownerFallback = process.env.OWNER_PIN ?? "9090";
-
   if (resolvedClubId) {
     const { data: club } = await supabaseAdmin
       .from("clubs")
@@ -124,18 +277,6 @@ export async function verifyClubStaffOrOwnerPin(
       if (ownerMatch) {
         clearMemoryAuthFailures(scopeKey);
         return { ok: true, role: "owner", clubId: club.id };
-      }
-      if (requireOwner) {
-        await recordAuthFailure(scopeKey);
-        return { ok: false, role: null, clubId: club.id };
-      }
-      const staffMatch =
-        Boolean(staffPin) &&
-        (matchStoredPin(staffPin, club.worker_pin_hash, staffFallback) ||
-          matchStoredPin(staffPin, club.owner_pin_hash, ownerFallback));
-      if (staffMatch) {
-        clearMemoryAuthFailures(scopeKey);
-        return { ok: true, role: "staff", clubId: club.id };
       }
       await recordAuthFailure(scopeKey);
       return { ok: false, role: null, clubId: club.id };
