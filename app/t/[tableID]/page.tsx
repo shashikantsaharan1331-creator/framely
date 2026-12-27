@@ -109,6 +109,7 @@ function PlayerTablePageInner() {
   const [claimingPay, setClaimingPay] = useState(false);
   const [verifiedBanner, setVerifiedBanner] = useState(false);
   const wasClaimedRef = useRef(false);
+  const loadSeqRef = useRef(0);
 
   // Animated Table Selector Sheet state
   const [selectorOpen, setSelectorOpen] = useState(false);
@@ -189,12 +190,14 @@ function PlayerTablePageInner() {
   }, [leaderOpen, tableClubId]);
 
   const loadData = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
     try {
       const { ok, data } = await fetchJson<{
         table: TableData;
         session: SessionData | null;
         serverNow: string;
       }>(`/api/tables/${encodeURIComponent(tableId)}`, { cache: "no-store" });
+      if (seq !== loadSeqRef.current) return;
       if (!ok) throw new Error(data.error || "Failed to load table");
       const nextClaimed = Boolean(data.session?.payment_verification?.claimed);
       if (wasClaimedRef.current && !data.session && data.table?.status === "idle") {
@@ -202,7 +205,6 @@ function PlayerTablePageInner() {
         setPaymentRef("");
         setLoserName("");
         setSplitCount(1);
-        setTimeout(() => setVerifiedBanner(false), 6000);
       }
       wasClaimedRef.current = nextClaimed;
       setTable(data.table);
@@ -210,9 +212,10 @@ function PlayerTablePageInner() {
       setOffsetMs(new Date(data.serverNow).getTime() - Date.now());
       setError("");
     } catch (e: unknown) {
+      if (seq !== loadSeqRef.current) return;
       setError(e instanceof Error ? e.message : "Error loading table");
     } finally {
-      setLoading(false);
+      if (seq === loadSeqRef.current) setLoading(false);
     }
   }, [tableId]);
 
@@ -272,6 +275,8 @@ function PlayerTablePageInner() {
         }),
       });
       if (!ok) throw new Error(data.error || "Could not start");
+      setVerifiedBanner(false);
+      wasClaimedRef.current = false;
       try {
         localStorage.setItem(
           PLAYER_PROFILE_STORAGE_KEY,
@@ -449,6 +454,7 @@ function PlayerTablePageInner() {
         }),
       });
       if (!ok) throw new Error(data.error || "Failed to notify counter");
+      wasClaimedRef.current = true;
       await loadData();
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Failed to notify counter");
@@ -554,9 +560,19 @@ function PlayerTablePageInner() {
 
         {/* Payment Verified confirmation banner after Staff confirms receipt */}
         {verifiedBanner && table.status === "idle" && (
-          <div className="flex items-center justify-center gap-2 rounded-2xl border border-teal-400/45 bg-teal-500/15 px-4 py-2.5 text-center text-xs font-semibold text-teal-100 animate-fade-up">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-teal-300" />
-            <span>Payment Verified by Counter — Thank you for playing!</span>
+          <div className="flex items-center justify-between gap-2 rounded-2xl border border-teal-400/45 bg-teal-500/15 px-4 py-2.5 text-xs font-semibold text-teal-100 animate-fade-up">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-teal-300" />
+              <span>Payment Verified by Counter — Thank you for playing!</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setVerifiedBanner(false)}
+              aria-label="Dismiss payment verified banner"
+              className="rounded-full p-1 text-teal-200/80 transition hover:bg-white/10 hover:text-white"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
           </div>
         )}
 
