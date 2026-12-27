@@ -32,6 +32,7 @@ import {
   UserPlus,
   Users,
   Trash2,
+  RotateCw,
 } from "lucide-react";
 import { fetchJson } from "@/lib/fetch-json";
 import { copyTextToClipboard } from "@/lib/clipboard";
@@ -176,6 +177,12 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
   const [waitError, setWaitError] = useState("");
   const [toast, setToast] = useState<GlassToastState>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [rematchByTable, setRematchByTable] = useState<
+    Record<
+      string,
+      { playerName?: string | null; playerPhone?: string | null; playerCount?: number }
+    >
+  >({});
 
   function showToast(
     message: string,
@@ -1343,22 +1350,49 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
                     )}
 
                     {!session && (
-                      <button
-                        disabled={isBusy}
-                        onClick={() =>
-                          runAction(t.id, "/api/sessions/start", {
-                            tableId: t.id,
-                          })
-                        }
-                        className="glass-shimmer flex flex-1 items-center justify-center gap-2 rounded-xl border border-emerald-300/35 bg-gradient-to-r from-emerald-500 to-teal-400 py-2.5 text-sm font-bold text-emerald-950 transition active:scale-[0.98] disabled:opacity-50"
-                      >
-                        {isBusy ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                          <Play className="h-4 w-4 fill-current" />
+                      <div className="flex flex-1 items-center gap-2">
+                        <button
+                          disabled={isBusy}
+                          onClick={() =>
+                            runAction(t.id, "/api/sessions/start", {
+                              tableId: t.id,
+                            })
+                          }
+                          className="glass-shimmer flex flex-1 items-center justify-center gap-2 rounded-xl border border-sky-300/40 bg-gradient-to-r from-sky-500 to-blue-500 py-2.5 text-sm font-bold text-slate-950 transition active:scale-[0.98] disabled:opacity-50"
+                        >
+                          {isBusy ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Play className="h-4 w-4 fill-current" />
+                          )}
+                          {isBusy ? "Starting…" : "Start Table"}
+                        </button>
+                        {rematchByTable[t.id] && (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => {
+                              const prev = rematchByTable[t.id];
+                              void runAction(t.id, "/api/sessions/start", {
+                                tableId: t.id,
+                                playerName: prev.playerName || undefined,
+                                playerPhone: prev.playerPhone || undefined,
+                                playerCount: prev.playerCount || 2,
+                              });
+                            }}
+                            title="Restart next frame with same players"
+                            className="liquid-pill inline-flex items-center gap-1.5 rounded-xl border-amber-300/35 bg-amber-400/15 px-3 py-2.5 text-xs font-bold text-amber-100 transition hover:bg-amber-400/25 active:scale-[0.98] disabled:opacity-50"
+                          >
+                            <RotateCw className="h-3.5 w-3.5 text-amber-300" />
+                            <span>
+                              Rematch
+                              {rematchByTable[t.id].playerName
+                                ? ` · ${rematchByTable[t.id].playerName!.split(" ")[0]}`
+                                : ""}
+                            </span>
+                          </button>
                         )}
-                        {isBusy ? "Starting…" : "Start Table"}
-                      </button>
+                      </div>
                     )}
 
                     {session && !isAwaitingPay && (
@@ -1434,12 +1468,22 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
                       <>
                         <button
                           disabled={isBusy}
-                          onClick={() =>
-                            runAction(t.id, "/api/sessions/pay", {
+                          onClick={() => {
+                            if (session.player_name || session.player_count) {
+                              setRematchByTable((prev) => ({
+                                ...prev,
+                                [t.id]: {
+                                  playerName: session.player_name,
+                                  playerPhone: session.player_phone,
+                                  playerCount: session.player_count ?? 2,
+                                },
+                              }));
+                            }
+                            void runAction(t.id, "/api/sessions/pay", {
                               sessionId: session.id,
                               method: "cash",
-                            })
-                          }
+                            });
+                          }}
                           className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-emerald-300/35 bg-gradient-to-r from-emerald-500 to-teal-400 py-2.5 text-sm font-bold text-emerald-950 transition active:scale-[0.98] disabled:opacity-50"
                         >
                           {isBusy ? (
@@ -1451,12 +1495,22 @@ export function StaffConsoleView({ clubKey }: { clubKey?: string }) {
                         </button>
                         <button
                           disabled={isBusy}
-                          onClick={() =>
-                            runAction(t.id, "/api/sessions/pay", {
+                          onClick={() => {
+                            if (session.player_name || session.player_count) {
+                              setRematchByTable((prev) => ({
+                                ...prev,
+                                [t.id]: {
+                                  playerName: session.player_name,
+                                  playerPhone: session.player_phone,
+                                  playerCount: session.player_count ?? 2,
+                                },
+                              }));
+                            }
+                            void runAction(t.id, "/api/sessions/pay", {
                               sessionId: session.id,
                               method: "upi",
-                            })
-                          }
+                            });
+                          }}
                           className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-sky-300/35 bg-gradient-to-r from-sky-400 to-blue-500 py-2.5 text-sm font-bold text-slate-950 transition active:scale-[0.98] disabled:opacity-50"
                         >
                           {isBusy ? (

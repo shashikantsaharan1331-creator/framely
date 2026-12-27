@@ -72,6 +72,7 @@ export function buildWhatsAppBillReceipt({
   clubName,
   tableLabel,
   playerName,
+  loserName,
   durationText,
   totalAmount,
   statusLabel,
@@ -80,15 +81,18 @@ export function buildWhatsAppBillReceipt({
   clubName: string;
   tableLabel: string;
   playerName?: string | null;
+  loserName?: string | null;
   durationText: string;
   totalAmount: number;
   statusLabel: string;
   splitCount?: number;
 }): string {
+  const cleanLoser = loserName?.trim();
   const lines = [
     `*${clubName}* — Digital Receipt`,
     `Table: ${tableLabel}`,
     ...(playerName ? [`Player: ${playerName}`] : []),
+    ...(cleanLoser ? [`Loser / Payer: ${cleanLoser}`] : []),
     `Duration: ${durationText}`,
     `Total Bill: ₹${totalAmount.toFixed(2)}`,
     ...(splitCount && splitCount > 1

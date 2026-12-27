@@ -97,9 +97,10 @@ function PlayerTablePageInner() {
   const [playerCount, setPlayerCount] = useState(2);
   const nameInputRef = useRef<HTMLInputElement>(null);
 
-  // Split Billing state
+  // Split & Loser Pays Billing state
   const [splitCount, setSplitCount] = useState(1);
   const [activeShareIdx, setActiveShareIdx] = useState(0);
+  const [loserName, setLoserName] = useState("");
 
   // Animated Table Selector Sheet state
   const [selectorOpen, setSelectorOpen] = useState(false);
@@ -394,6 +395,8 @@ function PlayerTablePageInner() {
     note:
       splitCount > 1
         ? `${table.label} Split ${safeShareIdx + 1}/${splitCount}`
+        : loserName.trim()
+        ? `${table.label} (${loserName.trim()} pays)`
         : `${table.label} Snooker Bill`,
   });
 
@@ -401,6 +404,7 @@ function PlayerTablePageInner() {
     clubName: table.clubs.name,
     tableLabel: table.label,
     playerName: session?.player_name,
+    loserName: splitCount === 1 ? loserName : null,
     durationText: `${hh}:${mm}:${ss} (${billedMinutes} min billed)`,
     totalAmount: liveAmount,
     statusLabel: session?.stopped_at ? "Final Bill Ready" : "In Play",
@@ -947,16 +951,16 @@ function PlayerTablePageInner() {
                   </div>
                 </div>
 
-                {/* Fair Split Billing Selector */}
+                {/* Loser Pays vs Fair Split Billing Selector */}
                 <div className="liquid-glass-subtle space-y-2.5 rounded-2xl p-3.5 text-left">
                   <div className="flex items-center justify-between text-xs">
                     <span className="inline-flex items-center gap-1.5 font-semibold text-[#f3d59b]">
                       <Split className="h-3.5 w-3.5" />
-                      Fair Split Bill
+                      {splitCount === 1 ? "Loser Pays / Full Bill" : "Fair Split Bill"}
                     </span>
                     <span className="text-[11px] text-zinc-400">
                       {splitCount === 1
-                        ? "Full bill"
+                        ? "Single payer"
                         : `${splitCount} equal shares`}
                     </span>
                   </div>
@@ -975,10 +979,21 @@ function PlayerTablePageInner() {
                             : "bg-white/5 text-zinc-400 hover:text-white"
                         }`}
                       >
-                        {n === 1 ? "Full" : `${n}x`}
+                        {n === 1 ? "Loser" : `${n}x`}
                       </button>
                     ))}
                   </div>
+
+                  {splitCount === 1 && (
+                    <input
+                      type="text"
+                      maxLength={40}
+                      value={loserName}
+                      onChange={(e) => setLoserName(e.target.value)}
+                      placeholder="Who lost / paying? (optional tag)"
+                      className="liquid-glass-subtle w-full rounded-xl px-3 py-2 text-xs text-white placeholder:text-zinc-500 outline-none focus:border-sky-400/50"
+                    />
+                  )}
 
                   {splitCount > 1 && (
                     <div className="flex flex-wrap gap-1.5 pt-1">
